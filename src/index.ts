@@ -135,6 +135,7 @@ function hasTamperedAttributes(snapshot: any): boolean {
 }
 
 const MAX_PLAYER_NAME_LENGTH = 32;
+const MAX_DAMAGE = 10_000_000_000;
 
 async function handleSubmit(request: Request, env: Env): Promise<Response> {
     let body: any;
@@ -154,7 +155,7 @@ async function handleSubmit(request: Request, env: Env): Promise<Response> {
         typeof modpackId !== "string" || modpackId.length === 0 ||
         (rawUuid != null && (typeof rawUuid !== "string" || rawUuid.length === 0)) ||
         typeof playerName !== "string" || playerName.length === 0 || playerName.length > MAX_PLAYER_NAME_LENGTH ||
-        typeof damage !== "number" || !(damage > 0)
+        typeof damage !== "number" || !(damage > 0) || damage > MAX_DAMAGE
     ) {
         return json({ error: "invalid payload" }, 400);
     }
