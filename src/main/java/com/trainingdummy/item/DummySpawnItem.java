@@ -107,6 +107,14 @@ public class DummySpawnItem extends Item {
             return InteractionResult.SUCCESS;
         }
 
+        if (DummyEntity.isBlockFull(serverLevel, placePos)) {
+            if (context.getPlayer() != null) {
+                context.getPlayer().displayClientMessage(
+                        Component.translatable("trainingdummy.placement.limit", DummyEntity.MAX_DUMMIES_PER_BLOCK), true);
+            }
+            return InteractionResult.FAIL;
+        }
+
         DummyEntity dummy = ModEntities.DUMMY.get().create(serverLevel);
         if (dummy == null) {
             return InteractionResult.FAIL;

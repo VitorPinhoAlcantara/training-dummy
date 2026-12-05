@@ -84,6 +84,7 @@
   "gui.trainingdummy.global_disabled.line1": "The global leaderboard is disabled.",
   "gui.trainingdummy.global_disabled.line2": "Set globalLeaderboardEnabled to true in the",
   "gui.trainingdummy.global_disabled.line3": "server config to turn it on.",
+  "trainingdummy.placement.limit": "Too many dummies in this block (max %s).",
   "gui.trainingdummy.empty": "No records yet - be the first!",
   "gui.trainingdummy.entry": "%s. %s - %s damage",
 

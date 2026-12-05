@@ -2,6 +2,15 @@
 
 All notable changes to this mod are documented here.
 
+## [1.10] - 2026-10-16
+
+### Fixed
+- Dummies dying no longer write a vanilla "Named entity ... died" line to the server log each time (this flooded logs on servers with automated Immortal dummy setups).
+- The Scoreboard Dummy now records the full damage of a hit. Weapons that split one swing into several damage instances (for example Apotheosis affixes) were only scoring the biggest instance, so the leaderboard showed less than the on-screen Per Hit number.
+
+### Changed
+- A single block can now hold at most 24 dummies (the vanilla entity cramming limit, `maxEntityCramming`). Trying to place more fails with an action-bar message. Dummies already placed are not affected.
+
 ## [1.9] - 2026-10-09
 
 ### Changed

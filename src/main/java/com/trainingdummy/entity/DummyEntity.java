@@ -17,6 +17,7 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
@@ -232,6 +233,12 @@ public class DummyEntity extends LivingEntity {
         return source.getDirectEntity() instanceof Player player && player.getMainHandItem().is(Items.STICK);
     }
 
+    public static final int MAX_DUMMIES_PER_BLOCK = 24;
+
+    public static boolean isBlockFull(ServerLevel level, BlockPos pos) {
+        return level.getEntitiesOfClass(DummyEntity.class, new AABB(pos)).size() >= MAX_DUMMIES_PER_BLOCK;
+    }
+
     private static final String MITINHO_NICKNAME = "MitinhoPlayer";
     private static final String EQISEDU_NICKNAME = "EqisEdu";
 
@@ -355,7 +362,13 @@ public class DummyEntity extends LivingEntity {
 
     @Override
     public void die(DamageSource damageSource) {
-        super.die(damageSource);
+        Component name = this.getCustomName();
+        this.setCustomName(null);
+        try {
+            super.die(damageSource);
+        } finally {
+            this.setCustomName(name);
+        }
         if (this.deathLootSpawned) {
             return;
         }
