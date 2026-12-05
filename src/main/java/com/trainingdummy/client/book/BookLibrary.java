@@ -1,10 +1,15 @@
 package com.trainingdummy.client.book;
 
 import com.trainingdummy.TrainingDummyMod;
+import com.trainingdummy.config.CommonConfig;
+import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.level.Level;
+import net.neoforged.neoforge.common.Tags;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -22,6 +27,7 @@ public final class BookLibrary {
         if (!FALLBACK_LANGUAGE.equals(language)) {
             read(manager, language, documents);
         }
+        documents.values().removeIf(document -> !available(document.requires()));
         return documents;
     }
 
@@ -45,6 +51,32 @@ public final class BookLibrary {
             return ItemStack.EMPTY;
         }
         return BuiltInRegistries.ITEM.getOptional(location).map(ItemStack::new).orElse(ItemStack.EMPTY);
+    }
+
+    private static boolean available(String id) {
+        if (id == null) {
+            return true;
+        }
+        if (CommonConfig.GUIDE_HIDDEN_ITEMS.get().contains(id)) {
+            return false;
+        }
+        if (CommonConfig.GUIDE_SHOWN_ITEMS.get().contains(id)) {
+            return true;
+        }
+        ItemStack stack = item(id);
+        if (stack.isEmpty() || stack.is(Tags.Items.HIDDEN_FROM_RECIPE_VIEWERS)) {
+            return false;
+        }
+        Level level = Minecraft.getInstance().level;
+        if (level == null) {
+            return true;
+        }
+        for (RecipeHolder<?> holder : level.getRecipeManager().getRecipes()) {
+            if (holder.value().getResultItem(level.registryAccess()).is(stack.getItem())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private BookLibrary() {

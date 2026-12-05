@@ -63,7 +63,7 @@ public class GuideBookScreen extends Screen {
                 .sorted(Comparator.comparingInt(BookMarkdown.Document::position).thenComparing(BookMarkdown.Document::id))
                 .toList();
         this.book = BookLayout.book(this.font, this.contentWidth, this.contentHeight, BookLibrary::item,
-                this.documents.get("index"), chapters);
+                this.documents.keySet(), this.documents.get("index"), chapters);
         this.rebuild();
 
         int buttonY = this.top + this.bookHeight - BORDER - 24;
@@ -96,7 +96,7 @@ public class GuideBookScreen extends Screen {
             this.current = this.book;
         } else {
             this.current = BookLayout.page(this.font, this.contentWidth, this.contentHeight, BookLibrary::item,
-                    document, REVEALED.contains(this.detail));
+                    this.documents.keySet(), document, REVEALED.contains(this.detail));
         }
         this.spread = Mth.clamp(this.spread, 0, this.spreads() - 1);
     }

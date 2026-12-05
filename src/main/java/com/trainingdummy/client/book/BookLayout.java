@@ -10,6 +10,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
 import java.util.function.Function;
 
 public final class BookLayout {
@@ -55,20 +56,22 @@ public final class BookLayout {
     private final int width;
     private final int height;
     private final Function<String, ItemStack> items;
+    private final Set<String> documents;
     private List<Element> page;
     private int y;
 
-    private BookLayout(Font font, int width, int height, Function<String, ItemStack> items) {
+    private BookLayout(Font font, int width, int height, Function<String, ItemStack> items, Set<String> documents) {
         this.font = font;
         this.width = width;
         this.height = height;
         this.items = items;
+        this.documents = documents;
         this.newPage();
     }
 
     public static BookLayout book(Font font, int width, int height, Function<String, ItemStack> items,
-                                  BookMarkdown.Document index, List<BookMarkdown.Document> chapters) {
-        BookLayout layout = new BookLayout(font, width, height, items);
+                                  Set<String> documents, BookMarkdown.Document index, List<BookMarkdown.Document> chapters) {
+        BookLayout layout = new BookLayout(font, width, height, items, documents);
         if (index != null) {
             layout.document(index, true);
         }
@@ -82,8 +85,8 @@ public final class BookLayout {
     }
 
     public static BookLayout page(Font font, int width, int height, Function<String, ItemStack> items,
-                                  BookMarkdown.Document document, boolean revealed) {
-        BookLayout layout = new BookLayout(font, width, height, items);
+                                  Set<String> documents, BookMarkdown.Document document, boolean revealed) {
+        BookLayout layout = new BookLayout(font, width, height, items, documents);
         layout.document(document, revealed);
         return layout;
     }
@@ -267,10 +270,13 @@ public final class BookLayout {
         List<Word> words = new ArrayList<>();
         boolean spaceBefore = true;
         for (BookMarkdown.Span span : spans) {
-            Style style = span.link() != null
+            String link = span.link() != null ? BookMarkdown.resolve(folder, span.link()) : null;
+            if (link != null && !this.documents.contains(link)) {
+                link = null;
+            }
+            Style style = link != null
                     ? Style.EMPTY.withColor(LINK).withUnderlined(true).withBold(span.bold())
                     : Style.EMPTY.withColor(color).withBold(span.bold());
-            String link = span.link() != null ? BookMarkdown.resolve(folder, span.link()) : null;
             String[] parts = span.text().split(" ", -1);
             for (int i = 0; i < parts.length; i++) {
                 if (!parts[i].isEmpty()) {

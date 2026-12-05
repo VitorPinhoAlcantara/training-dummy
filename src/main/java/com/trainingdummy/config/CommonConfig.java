@@ -85,6 +85,21 @@ public final class CommonConfig {
             .defineListAllowEmpty("weaponBlacklist", List.of(),
                     () -> "minecraft:netherite_sword", o -> o instanceof String);
 
+    public static final ModConfigSpec.ConfigValue<List<? extends String>> GUIDE_HIDDEN_ITEMS = BUILDER
+            .comment("Item IDs whose pages are always hidden from the Training Dummy Guidebook. A page that " +
+                    "declares an item (like the Lure Bait chapter) is already hidden on its own when no recipe " +
+                    "makes that item or when the item is in the c:hidden_from_recipe_viewers tag; use this " +
+                    "to hide it anyway.")
+            .defineListAllowEmpty("guideHiddenItems", List.of(),
+                    () -> "trainingdummy:lure_bait", o -> o instanceof String);
+
+    public static final ModConfigSpec.ConfigValue<List<? extends String>> GUIDE_SHOWN_ITEMS = BUILDER
+            .comment("Item IDs whose pages are always shown in the Training Dummy Guidebook, even with no " +
+                    "recipe or with the c:hidden_from_recipe_viewers tag (for example an item given " +
+                    "by quests). guideHiddenItems wins if an ID is in both lists.")
+            .defineListAllowEmpty("guideShownItems", List.of(),
+                    () -> "trainingdummy:lure_bait", o -> o instanceof String);
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     public static String effectiveModpackId() {

@@ -21,7 +21,7 @@ public final class BookMarkdown {
         }
     }
 
-    public record Document(String id, String title, String parent, int position, List<Block> blocks) {
+    public record Document(String id, String title, String parent, int position, String requires, List<Block> blocks) {
 
         public String folder() {
             int slash = this.id.lastIndexOf('/');
@@ -132,7 +132,7 @@ public final class BookMarkdown {
         if (parent != null && parent.endsWith(".md")) {
             parent = parent.substring(0, parent.length() - 3);
         }
-        return new Document(id, title, parent, position, blocks);
+        return new Document(id, title, parent, position, meta.get("requires"), blocks);
     }
 
     public static String resolve(String folder, String href) {
