@@ -165,6 +165,9 @@ public final class LeaderboardCache {
         result.leaderboard().ifPresent(entries -> {
             globalEntries = entries;
             globalLoaded = true;
+            synchronized (REFRESH_LOCK) {
+                nextFetchAllowedMillis = System.currentTimeMillis() + CommonConfig.LEADERBOARD_REFRESH_SECONDS.get() * 1000L;
+            }
         });
         LeaderboardPersistence.save();
 

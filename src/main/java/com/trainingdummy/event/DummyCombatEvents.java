@@ -113,8 +113,7 @@ public final class DummyCombatEvents {
     }
 
     private static void finish(PendingHit hit) {
-        if (hit.dummy instanceof ScoreboardDummyEntity && !hit.excludedFromRank
-                && !ScoreboardCombatEvents.withinHitLimit(hit.attacker, hit.total)) {
+        if (hit.dummy instanceof ScoreboardDummyEntity && hit.total > ScoreboardCombatEvents.MAX_HIT_DAMAGE) {
             hit.excludedFromRank = true;
         }
         DummyDamagePayload payload = new DummyDamagePayload(hit.dummy.getId(), hit.total, hit.breakdown,

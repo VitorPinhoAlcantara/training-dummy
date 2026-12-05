@@ -1,6 +1,5 @@
 package com.trainingdummy.event;
 
-import com.trainingdummy.TrainingDummyMod;
 import com.trainingdummy.config.CommonConfig;
 import com.trainingdummy.integrity.AttackIntegrity;
 import com.trainingdummy.rank.LeaderboardCache;
@@ -26,27 +25,9 @@ public final class ScoreboardCombatEvents {
             return false;
         }
         if (AttackIntegrity.hasTamperedBase(attacker)) {
-            TrainingDummyMod.LOGGER.warn("Ignoring dummy hit from {} for leaderboard purposes - a combat " +
-                    "attribute's base value doesn't match vanilla defaults (possible /attribute tampering)",
-                    attacker.getGameProfile().getName());
             return false;
         }
-        double weaponDamage = weaponBaseDamage(attacker);
-        if (weaponDamage > MAX_WEAPON_BASE_DAMAGE) {
-            TrainingDummyMod.LOGGER.warn("Ignoring dummy hit from {} for leaderboard purposes - main hand weapon " +
-                    "base damage {} is above the {} limit", attacker.getGameProfile().getName(), weaponDamage, MAX_WEAPON_BASE_DAMAGE);
-            return false;
-        }
-        return true;
-    }
-
-    static boolean withinHitLimit(ServerPlayer attacker, double amount) {
-        if (amount <= MAX_HIT_DAMAGE) {
-            return true;
-        }
-        TrainingDummyMod.LOGGER.warn("Ignoring dummy hit from {} for leaderboard purposes - {} damage is above the {} limit",
-                attacker.getGameProfile().getName(), amount, MAX_HIT_DAMAGE);
-        return false;
+        return weaponBaseDamage(attacker) <= MAX_WEAPON_BASE_DAMAGE;
     }
 
     private static double weaponBaseDamage(ServerPlayer attacker) {
@@ -70,8 +51,7 @@ public final class ScoreboardCombatEvents {
 
         if (LeaderboardCache.globalAvailable() && LeaderboardCache.qualifiesGlobal(playerName, amount)) {
             if (LeaderboardCache.globalLoaded()) {
-                int globalRank = LeaderboardCache.applyGlobalOptimisticUpdate(playerName, attacker.getUUID(), amount);
-                attacker.sendSystemMessage(Component.translatable("trainingdummy.record.achieved", globalRank, formatted));
+                LeaderboardCache.applyGlobalOptimisticUpdate(playerName, attacker.getUUID(), amount);
             } else if (attacker.getServer() != null) {
                 LeaderboardCache.refreshGlobalIfStale(attacker.getServer(), null);
             }
