@@ -4,9 +4,14 @@ import com.trainingdummy.client.DummyEntityRenderer;
 import com.trainingdummy.client.DummyHudOverlay;
 import com.trainingdummy.client.DummyScreen;
 import com.trainingdummy.client.JackDummyEntityRenderer;
+import com.trainingdummy.client.book.GuideBookScreen;
 import com.trainingdummy.registry.ModEntities;
+import com.trainingdummy.registry.ModItems;
 import com.trainingdummy.registry.ModMenus;
+import net.minecraft.client.Minecraft;
 import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -23,6 +28,13 @@ public class TrainingDummyClient {
 
     public TrainingDummyClient(ModContainer container) {
         container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
+        NeoForge.EVENT_BUS.addListener(TrainingDummyClient::onRightClickItem);
+    }
+
+    private static void onRightClickItem(PlayerInteractEvent.RightClickItem event) {
+        if (event.getLevel().isClientSide() && event.getItemStack().is(ModItems.GUIDE_BOOK.get())) {
+            Minecraft.getInstance().setScreen(new GuideBookScreen());
+        }
     }
 
     @SubscribeEvent
