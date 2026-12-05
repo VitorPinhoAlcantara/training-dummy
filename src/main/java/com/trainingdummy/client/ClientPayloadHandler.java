@@ -26,6 +26,10 @@ public final class ClientPayloadHandler {
         });
     }
 
+    public static void handleOpenJackConfig(com.trainingdummy.network.OpenJackConfigPayload payload, IPayloadContext context) {
+        context.enqueueWork(() -> Minecraft.getInstance().setScreen(new JackConfigScreen(payload)));
+    }
+
     private ClientPayloadHandler() {
     }
 }

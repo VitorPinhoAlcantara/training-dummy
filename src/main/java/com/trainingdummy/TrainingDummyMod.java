@@ -78,7 +78,7 @@ public class TrainingDummyMod {
 
     private void registerPayloads(RegisterPayloadHandlersEvent event) {
 
-        PayloadRegistrar registrar = event.registrar("5").optional();
+        PayloadRegistrar registrar = event.registrar("6").optional();
         registrar.playToClient(DummyDamagePayload.TYPE, DummyDamagePayload.STREAM_CODEC,
                 (payload, context) -> {
                     if (FMLEnvironment.getDist().isClient()) {
@@ -93,6 +93,16 @@ public class TrainingDummyMod {
                 ServerPayloadHandler::handleSetDisplayMetric);
         registrar.playToServer(DummyClearEffectsPayload.TYPE, DummyClearEffectsPayload.STREAM_CODEC,
                 ServerPayloadHandler::handleClearEffects);
+        registrar.playToServer(com.trainingdummy.network.JackConfirmPayload.TYPE,
+                com.trainingdummy.network.JackConfirmPayload.STREAM_CODEC,
+                ServerPayloadHandler::handleJackConfirm);
+        registrar.playToClient(com.trainingdummy.network.OpenJackConfigPayload.TYPE,
+                com.trainingdummy.network.OpenJackConfigPayload.STREAM_CODEC,
+                (payload, context) -> {
+                    if (FMLEnvironment.getDist().isClient()) {
+                        com.trainingdummy.client.ClientPayloadHandler.handleOpenJackConfig(payload, context);
+                    }
+                });
         registrar.playToClient(com.trainingdummy.network.OpenScoreboardScreenPayload.TYPE,
                 com.trainingdummy.network.OpenScoreboardScreenPayload.STREAM_CODEC,
                 (payload, context) -> {

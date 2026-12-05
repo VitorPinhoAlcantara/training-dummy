@@ -20,7 +20,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.tags.ItemTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.SimpleMenuProvider;
@@ -425,7 +424,30 @@ public class DummyEntity extends LivingEntity {
 
     private static final float JACK_DEFAULT_ATTACK_DAMAGE = 10.0F;
 
-    private void transformIntoJack(ServerLevel serverLevel, ItemStack pumpkinStack) {
+    private void openJackConfig(ServerPlayer player) {
+        double damage = this.lastDamageTaken >= 0.0F ? this.lastDamageTaken : JACK_DEFAULT_ATTACK_DAMAGE;
+        net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player,
+                new com.trainingdummy.network.OpenJackConfigPayload(this.getId(), this.effectiveMaxHealthConfig(),
+                        damage, this.getSkinName()));
+    }
+
+    public void confirmJack(ServerPlayer player, JackConfig config) {
+        if (!this.isAlive() || !(this.level() instanceof ServerLevel serverLevel)) {
+            return;
+        }
+        InteractionHand hand = player.getMainHandItem().is(Items.JACK_O_LANTERN) ? InteractionHand.MAIN_HAND
+                : player.getOffhandItem().is(Items.JACK_O_LANTERN) ? InteractionHand.OFF_HAND : null;
+        if (hand == null && !player.getAbilities().instabuild) {
+            return;
+        }
+        ItemStack held = hand != null ? player.getItemInHand(hand) : new ItemStack(Items.JACK_O_LANTERN);
+        this.transformIntoJack(serverLevel, held.copyWithCount(1), config, player);
+        if (hand != null && !player.getAbilities().instabuild) {
+            held.shrink(1);
+        }
+    }
+
+    private void transformIntoJack(ServerLevel serverLevel, ItemStack pumpkinStack, JackConfig config, ServerPlayer owner) {
         JackDummyEntity jack = ModEntities.JACK.get().create(serverLevel, EntitySpawnReason.MOB_SUMMONED);
         if (jack == null) {
             return;
@@ -442,8 +464,6 @@ public class DummyEntity extends LivingEntity {
                 this.displayMetric, this.displayMetricCustomized);
         jack.initializeFrom(this.getCustomName(), stored);
 
-        boolean hasSword = this.getItemBySlot(EquipmentSlot.MAINHAND).is(ItemTags.SWORDS);
-
         for (EquipmentSlot slot : EquipmentSlot.VALUES) {
             jack.setItemSlot(slot, this.getItemBySlot(slot).copy());
         }
@@ -451,12 +471,7 @@ public class DummyEntity extends LivingEntity {
         if (!curios.isEmpty()) {
             CuriosCompat.restoreAll(jack, curios, serverLevel);
         }
-
-        jack.applyMaxHealthFrom(this.effectiveMaxHealthConfig());
-        if (!hasSword) {
-            float fallbackAttack = this.lastDamageTaken >= 0.0F ? this.lastDamageTaken : JACK_DEFAULT_ATTACK_DAMAGE;
-            jack.setBaseAttackDamage(fallbackAttack);
-        }
+        jack.applyConfig(config, owner.getUUID());
 
         serverLevel.addFreshEntity(jack);
         this.discard();
@@ -465,11 +480,8 @@ public class DummyEntity extends LivingEntity {
     @Override
     public InteractionResult interact(Player player, InteractionHand hand, Vec3 location) {
         ItemStack held = player.getItemInHand(hand);
-        if (held.is(Items.JACK_O_LANTERN) && this.level() instanceof ServerLevel serverLevel) {
-            this.transformIntoJack(serverLevel, held.copyWithCount(1));
-            if (!player.getAbilities().instabuild) {
-                held.shrink(1);
-            }
+        if (held.is(Items.JACK_O_LANTERN) && player instanceof ServerPlayer serverPlayer) {
+            this.openJackConfig(serverPlayer);
             return InteractionResult.CONSUME;
         }
         if (held.is(Items.STICK) && !this.level().isClientSide()) {

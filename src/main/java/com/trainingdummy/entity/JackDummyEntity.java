@@ -3,8 +3,11 @@ package com.trainingdummy.entity;
 import com.trainingdummy.item.DummyStoredData;
 import com.trainingdummy.registry.ModDataComponents;
 import com.trainingdummy.registry.ModItems;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -12,8 +15,12 @@ import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.BossEvent;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -31,13 +38,23 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.neoforged.neoforge.entity.IEntityWithComplexSpawn;
+import org.jspecify.annotations.Nullable;
 
-public class JackDummyEntity extends PathfinderMob {
+import java.util.Arrays;
+import java.util.Base64;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.UUID;
+
+public class JackDummyEntity extends PathfinderMob implements IEntityWithComplexSpawn {
 
     private static final DummyStoredData NO_DATA =
             new DummyStoredData(-1.0D, java.util.List.of(), java.util.List.of(), DummyDisplayMetric.TOTAL, false);
 
-    private static final Component DISPLAY_NAME = Component.literal("Jack");
+    public static final Component DISPLAY_NAME = Component.translatable("entity.trainingdummy.jack");
+
+    private static final double LEGACY_DEFENSE = 20.0D;
 
     private static final EntityDataAccessor<ItemStack> DATA_PUMPKIN_HAT =
             SynchedEntityData.defineId(JackDummyEntity.class, EntityDataSerializers.ITEM_STACK);
@@ -48,6 +65,15 @@ public class JackDummyEntity extends PathfinderMob {
     private Component originalName;
     private DummyStoredData originalData = NO_DATA;
     private boolean deathLootSpawned = false;
+
+    private UUID owner;
+    private double defense = LEGACY_DEFENSE;
+    private double regenPerSecond = 0.0D;
+    private boolean bossBarEnabled = true;
+    private JackConfig.FilterMode filterMode = JackConfig.FilterMode.ALL;
+    private Set<String> filterNames = Set.of();
+    private String skinNick = "";
+    private byte[] skinFile = new byte[0];
 
     public JackDummyEntity(EntityType<? extends JackDummyEntity> type, Level level) {
         super(type, level);
@@ -67,16 +93,45 @@ public class JackDummyEntity extends PathfinderMob {
         this.entityData.set(DATA_PUMPKIN_HAT, stack);
     }
 
+    public String getSkinNick() {
+        return this.skinNick;
+    }
+
+    public byte[] getSkinFile() {
+        return this.skinFile;
+    }
+
+    @Override
+    public void setCustomName(@Nullable Component name) {
+        super.setCustomName(name);
+        this.bossEvent.setName(name != null ? name : DISPLAY_NAME);
+    }
+
+    @Override
+    public boolean removeWhenFarAway(double distSqr) {
+        return false;
+    }
+
+    @Override
+    public boolean requiresCustomPersistence() {
+        return true;
+    }
+
     @Override
     protected void customServerAiStep(ServerLevel level) {
         super.customServerAiStep(level);
+        if (this.regenPerSecond > 0.0D && this.tickCount % 20 == 0 && this.getHealth() < this.getMaxHealth()) {
+            this.heal((float) this.regenPerSecond);
+        }
         this.bossEvent.setProgress(this.getHealth() / this.getMaxHealth());
     }
 
     @Override
     public void startSeenByPlayer(ServerPlayer player) {
         super.startSeenByPlayer(player);
-        this.bossEvent.addPlayer(player);
+        if (this.bossBarEnabled) {
+            this.bossEvent.addPlayer(player);
+        }
     }
 
     @Override
@@ -88,7 +143,7 @@ public class JackDummyEntity extends PathfinderMob {
     public static AttributeSupplier.Builder createAttributes() {
         return Mob.createMobAttributes()
                 .add(Attributes.MAX_HEALTH, 100.0D)
-                .add(Attributes.ARMOR, 20.0D)
+                .add(Attributes.ARMOR, LEGACY_DEFENSE)
                 .add(Attributes.MOVEMENT_SPEED, 0.4D)
                 .add(Attributes.ATTACK_DAMAGE, 5.0D)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 1.0D);
@@ -101,7 +156,13 @@ public class JackDummyEntity extends PathfinderMob {
         this.goalSelector.addGoal(7, new WaterAvoidingRandomStrollGoal(this, 1.0D));
         this.goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 8.0F));
         this.goalSelector.addGoal(8, new RandomLookAroundGoal(this));
-        this.targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, true));
+        this.targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, true,
+                (target, level) -> this.canTarget(target)));
+    }
+
+    private boolean canTarget(Entity target) {
+        return !(target instanceof Player player)
+                || this.filterMode.allows(player.getGameProfile().name(), this.filterNames);
     }
 
     public void initializeFrom(Component originalName, DummyStoredData data) {
@@ -109,6 +170,23 @@ public class JackDummyEntity extends PathfinderMob {
         this.originalData = data;
         this.setCustomName(DISPLAY_NAME);
         this.setCustomNameVisible(true);
+    }
+
+    public void applyConfig(JackConfig config, UUID owner) {
+        this.owner = owner;
+        this.setCustomName(config.name().isEmpty() ? DISPLAY_NAME : Component.literal(config.name()));
+        this.applyMaxHealthFrom(config.maxHealth());
+        this.setBaseAttackDamage((float) config.damage());
+        this.defense = config.defense();
+        this.regenPerSecond = config.regenPerSecond();
+        this.bossBarEnabled = config.bossBar();
+        this.filterMode = config.filterMode();
+        this.filterNames = new HashSet<>(config.filterNames());
+        this.skinNick = config.skinNick();
+        this.skinFile = config.skinFile();
+        if (config.weapon() != JackConfig.KEEP_WEAPON) {
+            this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(JackConfig.WEAPONS.get(config.weapon())));
+        }
     }
 
     public void applyMaxHealthFrom(double maxHealth) {
@@ -124,6 +202,34 @@ public class JackDummyEntity extends PathfinderMob {
         if (attackDamageAttribute != null) {
             attackDamageAttribute.setBaseValue(attackDamage);
         }
+    }
+
+    @Override
+    public int getArmorValue() {
+        return (int) this.defense;
+    }
+
+    @Override
+    public boolean doHurtTarget(ServerLevel level, Entity target) {
+        AttributeInstance attackDamage = this.getAttribute(Attributes.ATTACK_DAMAGE);
+        float damage = attackDamage != null ? (float) attackDamage.getBaseValue() : 0.0F;
+        boolean hurt = target.hurtServer(level, this.damageSources().mobAttack(this), damage);
+        if (hurt) {
+            this.setLastHurtMob(target);
+        }
+        return hurt;
+    }
+
+    @Override
+    protected InteractionResult mobInteract(Player player, InteractionHand hand) {
+        if (player.getItemInHand(hand).is(Items.SHEARS) && player.getUUID().equals(this.owner)) {
+            if (this.level() instanceof ServerLevel) {
+                this.setHealth(0.0F);
+                this.die(this.damageSources().playerAttack(player));
+            }
+            return InteractionResult.SUCCESS;
+        }
+        return super.mobInteract(player, hand);
     }
 
     @Override
@@ -146,11 +252,41 @@ public class JackDummyEntity extends PathfinderMob {
     }
 
     @Override
+    public void writeSpawnData(RegistryFriendlyByteBuf buffer) {
+        buffer.writeUtf(this.skinNick, 16);
+        buffer.writeByteArray(this.skinFile);
+    }
+
+    @Override
+    public void readSpawnData(RegistryFriendlyByteBuf buffer) {
+        this.skinNick = buffer.readUtf(16);
+        this.skinFile = buffer.readByteArray(JackConfig.MAX_SKIN_BYTES);
+    }
+
+    @Override
     protected void addAdditionalSaveData(ValueOutput output) {
         super.addAdditionalSaveData(output);
         ItemStack pumpkinHat = this.getPumpkinHat();
         if (!pumpkinHat.isEmpty()) {
             output.store("PumpkinHat", ItemStack.CODEC, pumpkinHat);
+        }
+        if (this.originalName != null) {
+            output.store("OriginalName", ComponentSerialization.CODEC, this.originalName);
+        }
+        if (!this.originalData.isEmpty()) {
+            output.store("OriginalData", DummyStoredData.CODEC, this.originalData);
+        }
+        if (this.owner != null) {
+            output.store("Owner", UUIDUtil.CODEC, this.owner);
+        }
+        output.putDouble("Defense", this.defense);
+        output.putDouble("RegenPerSecond", this.regenPerSecond);
+        output.putBoolean("BossBar", this.bossBarEnabled);
+        output.putString("FilterMode", this.filterMode.name());
+        output.putString("FilterNames", String.join(",", this.filterNames));
+        output.putString("SkinNick", this.skinNick);
+        if (this.skinFile.length > 0) {
+            output.putString("SkinFile", Base64.getEncoder().encodeToString(this.skinFile));
         }
     }
 
@@ -158,6 +294,26 @@ public class JackDummyEntity extends PathfinderMob {
     protected void readAdditionalSaveData(ValueInput input) {
         super.readAdditionalSaveData(input);
         this.setPumpkinHat(input.read("PumpkinHat", ItemStack.CODEC).orElse(ItemStack.EMPTY));
+        this.originalName = input.read("OriginalName", ComponentSerialization.CODEC).orElse(null);
+        this.originalData = input.read("OriginalData", DummyStoredData.CODEC).orElse(NO_DATA);
+        this.owner = input.read("Owner", UUIDUtil.CODEC).orElse(null);
+        this.defense = input.getDoubleOr("Defense", LEGACY_DEFENSE);
+        this.regenPerSecond = input.getDoubleOr("RegenPerSecond", 0.0D);
+        this.bossBarEnabled = input.getBooleanOr("BossBar", true);
+        this.filterMode = JackConfig.FilterMode.byName(input.getStringOr("FilterMode", ""));
+        String names = input.getStringOr("FilterNames", "");
+        this.filterNames = names.isEmpty() ? Set.of() : new HashSet<>(Arrays.asList(names.split(",")));
+        this.skinNick = input.getStringOr("SkinNick", "");
+        this.skinFile = decodeSkin(input.getStringOr("SkinFile", ""));
+    }
+
+    private static byte[] decodeSkin(String encoded) {
+        try {
+            byte[] bytes = Base64.getDecoder().decode(encoded);
+            return JackConfig.isValidSkinPng(bytes) ? bytes : new byte[0];
+        } catch (IllegalArgumentException e) {
+            return new byte[0];
+        }
     }
 
     private void spawnLoadedDummySpawner(ServerLevel level) {
