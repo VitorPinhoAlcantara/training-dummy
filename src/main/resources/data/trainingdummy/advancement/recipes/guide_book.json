@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_dummy_spawner": {
+      "conditions": {
+        "items": [
+          {
+            "items": "trainingdummy:dummy_spawner"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "trainingdummy:guide_book"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_dummy_spawner"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "trainingdummy:guide_book"
+    ]
+  }
+}

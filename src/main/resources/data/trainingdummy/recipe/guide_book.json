@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:book",
+    {
+      "neoforge:ingredient_type": "neoforge:components",
+      "items": "trainingdummy:dummy_spawner",
+      "components": {
+        "!trainingdummy:dummy_data": {},
+        "!minecraft:custom_name": {}
+      }
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "trainingdummy:guide_book"
+  }
+}

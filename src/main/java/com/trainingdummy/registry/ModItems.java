@@ -2,6 +2,7 @@ package com.trainingdummy.registry;
 
 import com.trainingdummy.TrainingDummyMod;
 import com.trainingdummy.item.DummySpawnItem;
+import com.trainingdummy.item.GuideBookItem;
 import com.trainingdummy.item.LureBaitItem;
 import com.trainingdummy.item.ScoreboardDummySpawnItem;
 import net.neoforged.neoforge.registries.DeferredItem;
@@ -19,6 +20,9 @@ public final class ModItems {
 
     public static final DeferredItem<ScoreboardDummySpawnItem> SCOREBOARD_DUMMY_SPAWNER = ITEMS.registerItem(
             "scoreboard_dummy_spawner", properties -> new ScoreboardDummySpawnItem(properties.stacksTo(16)));
+
+    public static final DeferredItem<GuideBookItem> GUIDE_BOOK = ITEMS.registerItem("guide_book",
+            properties -> new GuideBookItem(properties.stacksTo(1)));
 
     private ModItems() {
     }
