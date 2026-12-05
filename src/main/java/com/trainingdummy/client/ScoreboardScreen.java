@@ -3,6 +3,7 @@ package com.trainingdummy.client;
 import com.mojang.authlib.GameProfile;
 import com.trainingdummy.rank.GlobalLeaderboardState;
 import com.trainingdummy.rank.LeaderboardEntry;
+import com.trainingdummy.util.DamageFormat;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -17,14 +18,12 @@ import net.minecraft.world.entity.LivingEntity;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
-import java.text.DecimalFormat;
 import java.util.ArrayList;
 import java.util.List;
 
 
 public class ScoreboardScreen extends Screen {
 
-    private static final DecimalFormat DAMAGE_FORMAT = new DecimalFormat("#,##0.0");
     private static final int ROW_HEIGHT = 12;
     private static final int LIST_TOP = 40;
     private static final int WIDGET_WIDTH = 240;
@@ -133,7 +132,7 @@ public class ScoreboardScreen extends Screen {
                     name = name.withStyle(rankColor);
                 }
                 Component line = Component.translatable("gui.trainingdummy.entry",
-                        i + 1, name, DAMAGE_FORMAT.format(entry.damage()));
+                        i + 1, name, DamageFormat.format(entry.damage()));
                 this.contentWidgets.add(this.addCenteredLine(line, LIST_TOP + i * ROW_HEIGHT));
             }
         }

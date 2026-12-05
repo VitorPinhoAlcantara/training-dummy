@@ -127,22 +127,22 @@ public final class LeaderboardCache {
         }));
     }
 
-    public static boolean qualifiesLocal(String playerName, float damage) {
+    public static boolean qualifiesLocal(String playerName, double damage) {
         return qualifies(localEntries, playerName, damage);
     }
 
-    public static boolean qualifiesGlobal(String playerName, float damage) {
+    public static boolean qualifiesGlobal(String playerName, double damage) {
         return qualifies(globalEntries, playerName, damage);
     }
 
-    public static synchronized int applyLocalUpdate(String playerName, UUID playerUuid, float damage) {
+    public static synchronized int applyLocalUpdate(String playerName, UUID playerUuid, double damage) {
         UpdateResult result = computeUpdate(localEntries, playerName, playerUuid, damage);
         localEntries = result.entries();
         LeaderboardPersistence.save();
         return result.rank();
     }
 
-    public static synchronized int applyGlobalOptimisticUpdate(String playerName, UUID playerUuid, float damage) {
+    public static synchronized int applyGlobalOptimisticUpdate(String playerName, UUID playerUuid, double damage) {
         UpdateResult result = computeUpdate(globalEntries, playerName, playerUuid, damage);
         globalEntries = result.entries();
         return result.rank();
@@ -182,7 +182,7 @@ public final class LeaderboardCache {
         return -1;
     }
 
-    private static boolean qualifies(List<LeaderboardEntry> entries, String playerName, float damage) {
+    private static boolean qualifies(List<LeaderboardEntry> entries, String playerName, double damage) {
         for (LeaderboardEntry entry : entries) {
             if (entry.playerName().equals(playerName)) {
                 return damage > entry.damage();
@@ -191,7 +191,7 @@ public final class LeaderboardCache {
         return entries.size() < TOP_N || damage > entries.get(entries.size() - 1).damage();
     }
 
-    private static UpdateResult computeUpdate(List<LeaderboardEntry> current, String playerName, UUID playerUuid, float damage) {
+    private static UpdateResult computeUpdate(List<LeaderboardEntry> current, String playerName, UUID playerUuid, double damage) {
         List<LeaderboardEntry> updated = new ArrayList<>(current);
         updated.removeIf(entry -> entry.playerName().equals(playerName));
         LeaderboardEntry newEntry = new LeaderboardEntry(playerName, playerUuid, damage);

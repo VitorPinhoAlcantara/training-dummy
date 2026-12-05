@@ -2,87 +2,76 @@ package com.trainingdummy.event;
 
 import com.trainingdummy.TrainingDummyMod;
 import com.trainingdummy.config.CommonConfig;
-import com.trainingdummy.entity.ScoreboardDummyEntity;
 import com.trainingdummy.integrity.AttackIntegrity;
 import com.trainingdummy.rank.LeaderboardCache;
 import com.trainingdummy.rank.PendingCandidateTracker;
 import com.trainingdummy.snapshot.PlayerCombatSnapshot;
+import com.trainingdummy.util.DamageFormat;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-
-@EventBusSubscriber(modid = TrainingDummyMod.MODID)
 public final class ScoreboardCombatEvents {
 
-    private static final Map<PendingHit, Float> PENDING_HITS = new HashMap<>();
+    static final double MAX_WEAPON_BASE_DAMAGE = 100_000.0D;
+    static final double MAX_HIT_DAMAGE = 10_000_000_000.0D;
 
-    private record PendingHit(ServerPlayer attacker, int dummyId) {
-    }
-
-    @SubscribeEvent
-    static void onLivingDamagePost(LivingDamageEvent.Post event) {
-        if (!(event.getEntity() instanceof ScoreboardDummyEntity)) {
-            return;
-        }
-        if (!(event.getSource().getEntity() instanceof ServerPlayer attacker)) {
-            return;
-        }
-        float amount = event.getNewDamage();
-        if (amount <= 0.0F) {
-            return;
-        }
-
+    static boolean countsForRank(ServerPlayer attacker) {
         if (attacker.isCreative()) {
-            return;
+            return false;
         }
         if (CommonConfig.isWeaponBlacklisted(attacker.getMainHandItem().getItem())) {
-            return;
+            return false;
         }
         if (AttackIntegrity.hasTamperedBase(attacker)) {
             TrainingDummyMod.LOGGER.warn("Ignoring dummy hit from {} for leaderboard purposes - a combat " +
                     "attribute's base value doesn't match vanilla defaults (possible /attribute tampering)",
                     attacker.getGameProfile().getName());
-            return;
+            return false;
         }
-
-        PENDING_HITS.merge(new PendingHit(attacker, event.getEntity().getId()), amount,
-                (total, extra) -> Math.min(total + extra, Float.MAX_VALUE));
+        double weaponDamage = weaponBaseDamage(attacker);
+        if (weaponDamage > MAX_WEAPON_BASE_DAMAGE) {
+            TrainingDummyMod.LOGGER.warn("Ignoring dummy hit from {} for leaderboard purposes - main hand weapon " +
+                    "base damage {} is above the {} limit", attacker.getGameProfile().getName(), weaponDamage, MAX_WEAPON_BASE_DAMAGE);
+            return false;
+        }
+        return true;
     }
 
-    @SubscribeEvent
-    static void onServerTickPost(ServerTickEvent.Post event) {
-        if (PENDING_HITS.isEmpty()) {
-            return;
+    static boolean withinHitLimit(ServerPlayer attacker, double amount) {
+        if (amount <= MAX_HIT_DAMAGE) {
+            return true;
         }
-        List<Map.Entry<PendingHit, Float>> hits = new ArrayList<>(PENDING_HITS.entrySet());
-        PENDING_HITS.clear();
-        for (Map.Entry<PendingHit, Float> hit : hits) {
-            if (!hit.getKey().attacker().isRemoved()) {
-                recordHit(hit.getKey().attacker(), hit.getValue());
+        TrainingDummyMod.LOGGER.warn("Ignoring dummy hit from {} for leaderboard purposes - {} damage is above the {} limit",
+                attacker.getGameProfile().getName(), amount, MAX_HIT_DAMAGE);
+        return false;
+    }
+
+    private static double weaponBaseDamage(ServerPlayer attacker) {
+        double[] damage = {attacker.getAttributeBaseValue(Attributes.ATTACK_DAMAGE)};
+        attacker.getMainHandItem().forEachModifier(EquipmentSlot.MAINHAND, (attribute, modifier) -> {
+            if (attribute.equals(Attributes.ATTACK_DAMAGE) && modifier.operation() == AttributeModifier.Operation.ADD_VALUE) {
+                damage[0] += modifier.amount();
             }
-        }
+        });
+        return damage[0];
     }
 
-    private static void recordHit(ServerPlayer attacker, float amount) {
+    static void recordHit(ServerPlayer attacker, double amount) {
         String playerName = attacker.getGameProfile().getName();
+        String formatted = DamageFormat.format(amount);
 
         if (LeaderboardCache.qualifiesLocal(playerName, amount)) {
             int localRank = LeaderboardCache.applyLocalUpdate(playerName, attacker.getUUID(), amount);
-            attacker.sendSystemMessage(Component.translatable("trainingdummy.record.local", localRank));
+            attacker.sendSystemMessage(Component.translatable("trainingdummy.record.local", localRank, formatted));
         }
 
         if (LeaderboardCache.globalAvailable() && LeaderboardCache.qualifiesGlobal(playerName, amount)) {
             if (LeaderboardCache.globalLoaded()) {
                 int globalRank = LeaderboardCache.applyGlobalOptimisticUpdate(playerName, attacker.getUUID(), amount);
-                attacker.sendSystemMessage(Component.translatable("trainingdummy.record.achieved", globalRank));
+                attacker.sendSystemMessage(Component.translatable("trainingdummy.record.achieved", globalRank, formatted));
             } else if (attacker.getServer() != null) {
                 LeaderboardCache.refreshGlobalIfStale(attacker.getServer(), null);
             }

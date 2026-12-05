@@ -4,6 +4,7 @@ import com.trainingdummy.TrainingDummyMod;
 import com.trainingdummy.config.ClientConfig;
 import com.trainingdummy.entity.DamageCategory;
 import com.trainingdummy.entity.DummyDisplayMetric;
+import com.trainingdummy.util.DamageFormat;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.neoforged.api.distmarker.Dist;
@@ -11,27 +12,13 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 
-import java.text.DecimalFormat;
-import java.text.DecimalFormatSymbols;
-import java.util.EnumMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
-
 @EventBusSubscriber(modid = TrainingDummyMod.MODID, value = Dist.CLIENT)
 public final class ClientDamageTracker {
-
-
-    private static final DecimalFormat NUMBER_FORMAT;
-
-    static {
-        DecimalFormatSymbols symbols = new DecimalFormatSymbols(Locale.ROOT);
-        symbols.setGroupingSeparator('.');
-        symbols.setDecimalSeparator(',');
-        NUMBER_FORMAT = new DecimalFormat("#,##0.0", symbols);
-    }
 
     private static final double MIN_DPS_WINDOW_SECONDS = 1.0D;
 
@@ -44,59 +31,43 @@ public final class ClientDamageTracker {
 
     private static int lastActiveDummyId = -1;
 
-    public static void recordHit(int dummyId, float amount, DamageCategory category, DummyDisplayMetric metric) {
+    public static void recordHit(int dummyId, double amount, Map<DamageCategory, Double> breakdown,
+                                 DummyDisplayMetric metric, boolean excludedFromRank) {
         long now = currentTick();
         double resetTicks = ClientConfig.HIT_RESET_SECONDS.get() * 20.0D;
 
         PerDummyState state = STATES.computeIfAbsent(dummyId, id -> new PerDummyState());
         if (state.lastHitTick == Long.MIN_VALUE || now - state.lastHitTick > resetTicks) {
-            state.streakTotal = 0.0F;
+            state.streakTotal = 0.0D;
             state.streakStartTick = now;
         }
-
-
-
-        if (state.lastHitTick != now) {
-            state.currentSwingBreakdown.clear();
-            state.lastHitAmount = 0.0F;
-        }
-        state.currentSwingBreakdown.merge(category, amount, Float::sum);
-        state.lastHitAmount += amount;
+        state.lastHitAmount = amount;
+        state.lastBreakdown = breakdown;
         state.streakTotal += amount;
         state.lastHitTick = now;
         state.metric = metric;
-        state.pendingFlush = true;
 
+        Component message = metric == DummyDisplayMetric.PER_HIT
+                ? formatPerHitMessage(state)
+                : formatMessage(currentMetricValue(state, now), metric);
+        state.lastMessage = excludedFromRank
+                ? message.copy().append(Component.translatable("trainingdummy.display.unranked"))
+                : message;
         lastActiveDummyId = dummyId;
+
+        if (ClientConfig.DISPLAY_LOCATION.get() == ClientConfig.DisplayLocation.CHAT) {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.player != null) {
+                mc.gui.getChat().addMessage(state.lastMessage);
+            }
+        }
     }
 
     @SubscribeEvent
     static void onClientTick(ClientTickEvent.Post event) {
         long now = currentTick();
-
-        for (var it = STATES.entrySet().iterator(); it.hasNext(); ) {
-            Map.Entry<Integer, PerDummyState> entry = it.next();
-            PerDummyState state = entry.getValue();
-            if (now - state.lastHitTick > STATE_EXPIRY_SECONDS * 20.0D) {
-                it.remove();
-                continue;
-            }
-            if (state.pendingFlush) {
-                state.pendingFlush = false;
-                state.lastMessage = state.metric == DummyDisplayMetric.PER_HIT
-                        ? formatPerHitMessage(state)
-                        : formatMessage(currentMetricValue(state, now), state.metric);
-
-                if (ClientConfig.DISPLAY_LOCATION.get() == ClientConfig.DisplayLocation.CHAT) {
-                    Minecraft mc = Minecraft.getInstance();
-                    if (mc.player != null) {
-                        mc.gui.getChat().addMessage(state.lastMessage);
-                    }
-                }
-            }
-        }
+        STATES.values().removeIf(state -> now - state.lastHitTick > STATE_EXPIRY_SECONDS * 20.0D);
     }
-
 
     public static Optional<Component> currentHudMessage() {
         if (ClientConfig.DISPLAY_LOCATION.get() != ClientConfig.DisplayLocation.SCREEN || lastActiveDummyId == -1) {
@@ -127,18 +98,18 @@ public final class ClientDamageTracker {
 
 
     private static Component formatPerHitMessage(PerDummyState state) {
-        if (state.currentSwingBreakdown.size() == 1) {
-            Map.Entry<DamageCategory, Float> only = state.currentSwingBreakdown.entrySet().iterator().next();
+        if (state.lastBreakdown.size() == 1) {
+            Map.Entry<DamageCategory, Double> only = state.lastBreakdown.entrySet().iterator().next();
             if (only.getKey() == DamageCategory.PHYSICAL) {
                 return formatMessage(state.lastHitAmount, DummyDisplayMetric.PER_HIT);
             }
             return Component.translatable("trainingdummy.display.perhit.typed",
                     Component.translatable(categoryNameKey(only.getKey())).getString(),
-                    NUMBER_FORMAT.format(state.lastHitAmount));
+                    DamageFormat.format(state.lastHitAmount));
         }
         StringBuilder breakdown = new StringBuilder();
         for (DamageCategory category : DamageCategory.values()) {
-            Float amount = state.currentSwingBreakdown.get(category);
+            Double amount = state.lastBreakdown.get(category);
             if (amount == null) {
                 continue;
             }
@@ -147,10 +118,10 @@ public final class ClientDamageTracker {
             }
             breakdown.append(Component.translatable(categoryNameKey(category)).getString())
                     .append(' ')
-                    .append(NUMBER_FORMAT.format(amount));
+                    .append(DamageFormat.format(amount));
         }
         return Component.translatable("trainingdummy.display.perhit.breakdown",
-                breakdown.toString(), NUMBER_FORMAT.format(state.lastHitAmount));
+                breakdown.toString(), DamageFormat.format(state.lastHitAmount));
     }
 
     private static String categoryNameKey(DamageCategory category) {
@@ -158,7 +129,7 @@ public final class ClientDamageTracker {
     }
 
     private static Component formatMessage(double value, DummyDisplayMetric metric) {
-        String formatted = NUMBER_FORMAT.format(value);
+        String formatted = DamageFormat.format(value);
         String key = switch (metric) {
             case DPS -> "trainingdummy.display.dps";
             case PER_HIT -> "trainingdummy.display.perhit";
@@ -173,14 +144,13 @@ public final class ClientDamageTracker {
     }
 
     private static final class PerDummyState {
-        double streakTotal = 0.0F;
+        double streakTotal = 0.0D;
         long streakStartTick = Long.MIN_VALUE;
         long lastHitTick = Long.MIN_VALUE;
-        double lastHitAmount = 0.0F;
-        final Map<DamageCategory, Float> currentSwingBreakdown = new EnumMap<>(DamageCategory.class);
+        double lastHitAmount = 0.0D;
+        Map<DamageCategory, Double> lastBreakdown = Map.of();
         DummyDisplayMetric metric = DummyDisplayMetric.TOTAL;
         Component lastMessage;
-        boolean pendingFlush;
     }
 
     private ClientDamageTracker() {

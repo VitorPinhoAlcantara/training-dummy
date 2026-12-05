@@ -54,6 +54,7 @@
   "trainingdummy.display.total.name": "Total",
   "trainingdummy.display.dps.name": "DPS",
   "trainingdummy.display.perhit.name": "Por Acerto",
+  "trainingdummy.display.unranked": " (não conta para o ranking)",
 
   "trainingdummy.combat.damageCapped": "Dano limitado ao máximo representável",
 
@@ -88,8 +89,8 @@
   "gui.trainingdummy.empty": "Nenhum recorde ainda - seja o primeiro!",
   "gui.trainingdummy.entry": "%s. %s - %s de dano",
 
-  "trainingdummy.record.local": "Novo recorde local! Você está em #%s no ranking deste servidor.",
-  "trainingdummy.record.achieved": "Novo recorde! Você está em #%s no ranking (aguardando confirmação).",
+  "trainingdummy.record.local": "Novo recorde local: %2$s de dano! Você está em #%1$s no ranking deste servidor.",
+  "trainingdummy.record.achieved": "Novo recorde: %2$s de dano! Você está em #%1$s no ranking (aguardando confirmação).",
   "trainingdummy.record.confirmed": "Recorde confirmado! Enviando para o servidor... Você está em #%s no ranking.",
   "trainingdummy.record.rejected": "O ranking foi atualizado nesse meio tempo e seu recorde acabou não entrando :(",
   "trainingdummy.record.communication_error": "Não foi possível confirmar seu recorde - houve um problema de comunicação com o servidor do ranking. Tente novamente mais tarde.",
