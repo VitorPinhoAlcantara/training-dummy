@@ -4,6 +4,7 @@ import com.trainingdummy.TrainingDummyMod;
 import com.trainingdummy.rank.LeaderboardCache;
 import com.trainingdummy.rank.PendingCandidateTracker;
 import com.trainingdummy.snapshot.PlayerCombatSnapshot;
+import com.trainingdummy.util.DamageFormat;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -38,13 +39,14 @@ public final class ServerTickEvents {
             if (player == null) {
                 return;
             }
+            String formatted = DamageFormat.format(snapshot.damage());
             if (rank > 0) {
-                player.sendSystemMessage(Component.translatable("trainingdummy.record.confirmed", rank));
+                player.sendSystemMessage(Component.translatable("trainingdummy.record.confirmed", rank, formatted));
             } else if (rank == LeaderboardCache.COMMUNICATION_ERROR) {
                 player.sendSystemMessage(Component.translatable("trainingdummy.record.communication_error"));
                 player.sendSystemMessage(Component.translatable("trainingdummy.record.communication_error.update"));
             } else {
-                player.sendSystemMessage(Component.translatable("trainingdummy.record.rejected"));
+                player.sendSystemMessage(Component.translatable("trainingdummy.record.rejected", formatted));
             }
         });
     }

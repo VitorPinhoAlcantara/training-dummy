@@ -24,7 +24,7 @@ public final class DummyHudOverlay {
             int y = screenHeight - ClientConfig.DISPLAY_OFFSET_Y.get();
             int color = ClientConfig.displayColorArgb();
 
-            graphics.text(mc.font, message, x + 1, y + 1, 0x000000, false);
+            graphics.text(mc.font, message, x + 1, y + 1, 0xFF000000, false);
             graphics.text(mc.font, message, x, y, color, false);
         });
     }

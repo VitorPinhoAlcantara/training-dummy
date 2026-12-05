@@ -85,10 +85,9 @@
   "gui.trainingdummy.empty": "No records yet - be the first!",
   "gui.trainingdummy.entry": "%s. %s - %s damage",
 
-  "trainingdummy.record.local": "New local record! You're now #%s on this server's leaderboard.",
-  "trainingdummy.record.achieved": "New record! You're now #%s on the leaderboard (pending confirmation).",
-  "trainingdummy.record.confirmed": "Record confirmed! Sending to the server... You're #%s on the leaderboard.",
-  "trainingdummy.record.rejected": "The leaderboard updated in the meantime and your record didn't make the cut :(",
+  "trainingdummy.record.local": "New local record: %2$s damage! You're now #%1$s on this server's leaderboard.",
+  "trainingdummy.record.confirmed": "Global record confirmed: %2$s damage! You're #%1$s on the global leaderboard.",
+  "trainingdummy.record.rejected": "Your %s damage record didn't make the global leaderboard.",
   "trainingdummy.record.communication_error": "Couldn't confirm your record - there was a problem communicating with the leaderboard server. Please try again later.",
   "trainingdummy.record.communication_error.update": "If this keeps happening, check that the Training Dummy mod is up to date on the server and on your client.",
 
@@ -100,6 +99,7 @@
   "trainingdummy.display.total.name": "Total",
   "trainingdummy.display.dps.name": "DPS",
   "trainingdummy.display.perhit.name": "Per Hit",
+  "trainingdummy.display.unranked": " (doesn't count for the leaderboard)",
 
   "trainingdummy.combat.damageCapped": "Damage capped at the float limit",
 
