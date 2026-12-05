@@ -81,6 +81,7 @@
   "gui.trainingdummy.global_disabled.line1": "O ranking global está desativado.",
   "gui.trainingdummy.global_disabled.line2": "Defina globalLeaderboardEnabled como true na",
   "gui.trainingdummy.global_disabled.line3": "config do servidor para ativá-lo.",
+  "trainingdummy.placement.limit": "Dummies demais neste bloco (máximo %s).",
   "gui.trainingdummy.empty": "Nenhum recorde ainda - seja o primeiro!",
   "gui.trainingdummy.entry": "%s. %s - %s de dano",
 

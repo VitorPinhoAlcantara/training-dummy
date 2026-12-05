@@ -12,9 +12,20 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 @EventBusSubscriber(modid = TrainingDummyMod.MODID)
 public final class ScoreboardCombatEvents {
+
+    private static final Map<PendingHit, Float> PENDING_HITS = new HashMap<>();
+
+    private record PendingHit(ServerPlayer attacker, int dummyId) {
+    }
 
     @SubscribeEvent
     static void onLivingDamagePost(LivingDamageEvent.Post event) {
@@ -42,6 +53,25 @@ public final class ScoreboardCombatEvents {
             return;
         }
 
+        PENDING_HITS.merge(new PendingHit(attacker, event.getEntity().getId()), amount,
+                (total, extra) -> Math.min(total + extra, Float.MAX_VALUE));
+    }
+
+    @SubscribeEvent
+    static void onServerTickPost(ServerTickEvent.Post event) {
+        if (PENDING_HITS.isEmpty()) {
+            return;
+        }
+        List<Map.Entry<PendingHit, Float>> hits = new ArrayList<>(PENDING_HITS.entrySet());
+        PENDING_HITS.clear();
+        for (Map.Entry<PendingHit, Float> hit : hits) {
+            if (!hit.getKey().attacker().isRemoved()) {
+                recordHit(hit.getKey().attacker(), hit.getValue());
+            }
+        }
+    }
+
+    private static void recordHit(ServerPlayer attacker, float amount) {
         String playerName = attacker.getGameProfile().name();
 
         if (LeaderboardCache.qualifiesLocal(playerName, amount)) {

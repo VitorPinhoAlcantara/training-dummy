@@ -1,5 +1,6 @@
 package com.trainingdummy.item;
 
+import com.trainingdummy.entity.DummyEntity;
 import com.trainingdummy.entity.ScoreboardDummyEntity;
 import com.trainingdummy.registry.ModEntities;
 import net.minecraft.ChatFormatting;
@@ -7,6 +8,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -45,6 +47,14 @@ public class ScoreboardDummySpawnItem extends Item {
 
         if (!(level instanceof ServerLevel serverLevel)) {
             return InteractionResult.SUCCESS;
+        }
+
+        if (DummyEntity.isBlockFull(serverLevel, placePos)) {
+            if (context.getPlayer() instanceof ServerPlayer player) {
+                player.sendSystemMessage(
+                        Component.translatable("trainingdummy.placement.limit", DummyEntity.MAX_DUMMIES_PER_BLOCK), true);
+            }
+            return InteractionResult.FAIL;
         }
 
         ScoreboardDummyEntity dummy = ModEntities.SCOREBOARD_DUMMY.get().create(serverLevel, EntitySpawnReason.SPAWN_ITEM_USE);
