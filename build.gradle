@@ -78,8 +78,6 @@ neoForge {
             client()
 
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
-            systemProperty 'guideme.trainingdummy.guide.sources',
-                    file('src/main/resources/assets/trainingdummy/guides/trainingdummy/guide').absolutePath
         }
 
         server {
@@ -158,8 +156,6 @@ dependencies {
     localRuntime "curse.maven:occultism-361026:${occultism_version}"
     localRuntime "curse.maven:modonomicon-538392:${modonomicon_version}"
     localRuntime "curse.maven:geckolib-388172:${geckolib_version}"
-    compileOnly "maven.modrinth:guideme:${guideme_version}"
-    localRuntime "maven.modrinth:guideme:${guideme_version}"
     localRuntime "maven.modrinth:apotheosis:${apotheosis_version}"
     localRuntime "maven.modrinth:patchouli:${patchouli_version}"
     localRuntime "maven.modrinth:placebo:${placebo_version}"

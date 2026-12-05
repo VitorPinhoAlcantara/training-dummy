@@ -13,7 +13,7 @@ A stationary, fully-equippable combat training dummy for testing your gear and w
 - **Lure Bait**: craft this TNT-shaped item (any food item + Bone Meal) and place it in the dummy's main hand to make nearby mobs notice and attack it, great for testing mob AI or filming combat footage.
 - **Only removable on purpose**: hit it with a Stick to break it (drops all its gear); nothing else can destroy it.
 - **Scoreboard Dummy**: craft one from a Dummy Spawner + Diamond. Instead of a running total, it tracks the single biggest hit landed on it and reports it to a leaderboard, a local one for this server, and an optional global one shared across servers (opt-in, off by default). Right-click with a Stick to view the leaderboard; the #1 player's real skin renders next to their name, and you can click-drag it to spin it around.
-- **In-game guide**: if [GuideMe](https://www.curseforge.com/minecraft/mc-mods/guideme) is installed, a Training Dummy Guide item is added with a full walkthrough of the mod.
+- **In-game guide**: craft the Training Dummy Guidebook (a Book and a Training Dummy) for a full walkthrough of the mod. No other mod is needed.
 
 <br>
 
