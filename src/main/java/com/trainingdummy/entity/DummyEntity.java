@@ -432,7 +432,7 @@ public class DummyEntity extends LivingEntity {
     }
 
     public void confirmJack(ServerPlayer player, JackConfig config) {
-        if (!this.isAlive() || !(this.level() instanceof ServerLevel serverLevel)) {
+        if (!this.isAlive() || this instanceof ScoreboardDummyEntity || !(this.level() instanceof ServerLevel serverLevel)) {
             return;
         }
         InteractionHand hand = player.getMainHandItem().is(Items.JACK_O_LANTERN) ? InteractionHand.MAIN_HAND
@@ -480,7 +480,7 @@ public class DummyEntity extends LivingEntity {
     @Override
     public InteractionResult interact(Player player, InteractionHand hand, Vec3 location) {
         ItemStack held = player.getItemInHand(hand);
-        if (held.is(Items.JACK_O_LANTERN) && player instanceof ServerPlayer serverPlayer) {
+        if (held.is(Items.JACK_O_LANTERN) && !(this instanceof ScoreboardDummyEntity) && player instanceof ServerPlayer serverPlayer) {
             this.openJackConfig(serverPlayer);
             return InteractionResult.CONSUME;
         }
