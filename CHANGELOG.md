@@ -2,14 +2,21 @@
 
 All notable changes to this mod are documented here.
 
-## [1.10] - 2026-10-16
+## [1.10] - 2026-12-07
 
-### Fixed
-- Dummies dying no longer write a vanilla "Named entity ... died" line to the server log each time (this flooded logs on servers with automated Immortal dummy setups).
-- The Scoreboard Dummy now records the full damage of a hit. Weapons that split one swing into several damage instances (for example Apotheosis affixes) were only scoring the biggest instance, so the leaderboard showed less than the on-screen Per Hit number.
+### Added
+- Built-in guidebook. Craft it from a Book and a plain Dummy Spawner (it is also in the creative tab).
+
+### Removed
+- Removed the GuideMe integration and dependency.
 
 ### Changed
-- A single block can now hold at most 24 dummies (the vanilla entity cramming limit, `maxEntityCramming`). Trying to place more fails with an action-bar message. Dummies already placed are not affected.
+- A single block can now hold at most 24 dummies.
+
+### Fixed
+- The Scoreboard Dummy now records the full damage of a hit. Weapons that split one swing into several damage instances (for example Apotheosis affixes) were only scoring the biggest instance, so the leaderboard showed less than the on-screen Per Hit number. The number on screen and the one on the board are now always the same.
+- A Scoreboard Dummy can no longer be turned into a Jack o' Lantern.
+- The Jack o' Lantern despawned when no player was nearby.
 
 ## [1.9] - 2026-10-09
 
