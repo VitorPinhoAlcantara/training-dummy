@@ -2,7 +2,7 @@ package com.trainingdummy.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.trainingdummy.TrainingDummyMod;
-import com.trainingdummy.entity.DummyEntity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelLayers;
@@ -14,7 +14,7 @@ import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.resources.ResourceLocation;
 
 
-public class DummyEntityRenderer extends LivingEntityRenderer<DummyEntity, PlayerModel<DummyEntity>> {
+public class DummyEntityRenderer extends LivingEntityRenderer<LivingEntity, PlayerModel<LivingEntity>> {
 
     private static final ResourceLocation DEFAULT_SKIN =
             ResourceLocation.fromNamespaceAndPath(TrainingDummyMod.MODID, "textures/entity/dummy_skin.png");
@@ -29,8 +29,8 @@ public class DummyEntityRenderer extends LivingEntityRenderer<DummyEntity, Playe
     private static final ResourceLocation HEROBRINE_SKIN =
             ResourceLocation.fromNamespaceAndPath(TrainingDummyMod.MODID, "textures/entity/herobrine_skin.png");
 
-    private final PlayerModel<DummyEntity> wideModel;
-    private final PlayerModel<DummyEntity> slimModel;
+    private final PlayerModel<LivingEntity> wideModel;
+    private final PlayerModel<LivingEntity> slimModel;
 
     public DummyEntityRenderer(EntityRendererProvider.Context context) {
         super(context, new PlayerModel<>(context.bakeLayer(ModelLayers.PLAYER), false), 0.5F);
@@ -43,20 +43,21 @@ public class DummyEntityRenderer extends LivingEntityRenderer<DummyEntity, Playe
     }
 
     @Override
-    public void render(DummyEntity entity, float entityYaw, float partialTicks, PoseStack poseStack,
+    public void render(LivingEntity entity, float entityYaw, float partialTicks, PoseStack poseStack,
                         MultiBufferSource buffer, int packedLight) {
-        String name = entity.getSkinName();
+        String name = entity.getCustomName() != null ? entity.getCustomName().getString() : "";
         this.model = IMMORTAL_NICK.equalsIgnoreCase(name) || HEROBRINE_NICK.equalsIgnoreCase(name)
                 ? this.wideModel
                 : DummySkinCache.getSkin(name)
                         .map(skin -> skin.model() == PlayerSkin.Model.SLIM ? this.slimModel : this.wideModel)
                         .orElse(this.wideModel);
+        this.model.crouching = entity.isCrouching();
         super.render(entity, entityYaw, partialTicks, poseStack, buffer, packedLight);
     }
 
     @Override
-    public ResourceLocation getTextureLocation(DummyEntity entity) {
-        String name = entity.getSkinName();
+    public ResourceLocation getTextureLocation(LivingEntity entity) {
+        String name = entity.getCustomName() != null ? entity.getCustomName().getString() : "";
         if (IMMORTAL_NICK.equalsIgnoreCase(name)) {
             return IMMORTAL_SKIN;
         }

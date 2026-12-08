@@ -290,14 +290,18 @@ public class DummyEntity extends LivingEntity {
     }
 
 
-    private void spawnLoadedDummySpawner() {
+    private DummyStoredData captureStoredData() {
         List<ItemStack> equipment = new ArrayList<>(EquipmentSlot.values().length);
         for (EquipmentSlot slot : EquipmentSlot.values()) {
             equipment.add(this.getItemBySlot(slot).copy());
         }
         List<DummyCurioEntry> curios = CuriosCompat.isLoaded() ? CuriosCompat.captureAll(this) : List.of();
-        DummyStoredData stored = new DummyStoredData(this.maxHealthOverride, equipment, curios,
+        return new DummyStoredData(this.maxHealthOverride, equipment, curios,
                 this.displayMetric, this.displayMetricCustomized);
+    }
+
+    private void spawnLoadedDummySpawner() {
+        DummyStoredData stored = this.captureStoredData();
 
         ItemStack spawnerStack = new ItemStack(ModItems.DUMMY_SPAWNER.get());
         if (this.getCustomName() != null && !this.getCustomName().equals(DEFAULT_NAME)) {
@@ -441,7 +445,11 @@ public class DummyEntity extends LivingEntity {
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        java.util.function.Supplier<SoundEvent> named = findNamedSound(NAMED_HURT_SOUNDS, this.getSkinName());
+        return hurtSoundFor(this.getSkinName());
+    }
+
+    public static SoundEvent hurtSoundFor(String name) {
+        java.util.function.Supplier<SoundEvent> named = findNamedSound(NAMED_HURT_SOUNDS, name);
         return named != null ? named.get() : ModSounds.DUMMY_HURT.get();
     }
 
@@ -474,6 +482,15 @@ public class DummyEntity extends LivingEntity {
     @Override
     public InteractionResult interact(Player player, InteractionHand hand) {
         ItemStack held = player.getItemInHand(hand);
+        if (held.is(Items.EMERALD) && !(this instanceof ScoreboardDummyEntity)) {
+            if (this.level() instanceof ServerLevel serverLevel) {
+                this.transformIntoNpc(serverLevel);
+                if (!player.getAbilities().instabuild) {
+                    held.shrink(1);
+                }
+            }
+            return InteractionResult.sidedSuccess(this.level().isClientSide);
+        }
         if (held.is(Items.JACK_O_LANTERN) && !(this instanceof ScoreboardDummyEntity) && player instanceof ServerPlayer serverPlayer) {
             this.openJackConfig(serverPlayer);
             return InteractionResult.CONSUME;
@@ -600,25 +617,38 @@ public class DummyEntity extends LivingEntity {
         jack.moveTo(this.getX(), this.getY(), this.getZ(), this.getYRot(), this.getXRot());
         jack.setYHeadRot(this.getYHeadRot());
 
-        List<ItemStack> equipment = new ArrayList<>(EquipmentSlot.values().length);
-        for (EquipmentSlot equipmentSlot : EquipmentSlot.values()) {
-            equipment.add(this.getItemBySlot(equipmentSlot).copy());
-        }
-        List<DummyCurioEntry> curios = CuriosCompat.isLoaded() ? CuriosCompat.captureAll(this) : List.of();
-        DummyStoredData stored = new DummyStoredData(this.maxHealthOverride, equipment, curios,
-                this.displayMetric, this.displayMetricCustomized);
+        DummyStoredData stored = this.captureStoredData();
         jack.initializeFrom(this.getCustomName(), stored);
 
         for (EquipmentSlot equipmentSlot : EquipmentSlot.values()) {
             jack.setItemSlot(equipmentSlot, this.getItemBySlot(equipmentSlot).copy());
         }
         jack.setPumpkinHat(pumpkinStack.copy());
-        if (!curios.isEmpty()) {
-            CuriosCompat.restoreAll(jack, curios);
+        if (!stored.curios().isEmpty()) {
+            CuriosCompat.restoreAll(jack, stored.curios());
         }
         jack.applyConfig(config, owner.getUUID());
 
         serverLevel.addFreshEntity(jack);
+        this.discard();
+    }
+
+    private void transformIntoNpc(ServerLevel serverLevel) {
+        NpcDummyEntity npc = ModEntities.NPC.get().create(serverLevel);
+        if (npc == null) {
+            return;
+        }
+        npc.moveTo(this.getX(), this.getY(), this.getZ(), this.getYRot(), this.getXRot());
+        npc.setYHeadRot(this.getYHeadRot());
+        npc.setCustomName(this.getCustomName());
+        npc.setCustomNameVisible(this.isCustomNameVisible());
+
+        npc.initializeFrom(this.captureStoredData());
+        for (EquipmentSlot equipmentSlot : EquipmentSlot.values()) {
+            npc.setItemSlot(equipmentSlot, this.getItemBySlot(equipmentSlot).copy());
+        }
+
+        serverLevel.addFreshEntity(npc);
         this.discard();
     }
 

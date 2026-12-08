@@ -117,6 +117,7 @@
   "trainingdummy.configuration.weaponBlacklist.tooltip": "Extra item IDs banned from scoring, ADDED ON TOP of the mod's built-in blacklist (can't remove or override it). Exact IDs (\"minecraft:netherite_sword\"), a whole mod with \"modid:*\" (\"avaritia:*\"), or - with no \":\" - a substring match against every item ID (\"sword\").",
 
   "entity.trainingdummy.jack": "Jack o' Lantern",
+  "entity.trainingdummy.npc": "Training Dummy NPC",
   "trainingdummy.jack.title": "Configure Jack o' Lantern",
   "trainingdummy.jack.name": "Name",
   "trainingdummy.jack.health": "Max health",

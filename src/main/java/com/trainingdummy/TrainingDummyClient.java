@@ -42,6 +42,7 @@ public class TrainingDummyClient {
         event.registerEntityRenderer(ModEntities.DUMMY.get(), DummyEntityRenderer::new);
         event.registerEntityRenderer(ModEntities.JACK.get(), JackDummyEntityRenderer::new);
         event.registerEntityRenderer(ModEntities.SCOREBOARD_DUMMY.get(), DummyEntityRenderer::new);
+        event.registerEntityRenderer(ModEntities.NPC.get(), DummyEntityRenderer::new);
     }
 
     @SubscribeEvent

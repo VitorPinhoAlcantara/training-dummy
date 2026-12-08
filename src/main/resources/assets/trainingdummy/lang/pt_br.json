@@ -117,6 +117,7 @@
   "trainingdummy.configuration.weaponBlacklist.tooltip": "IDs de item extras banidos, ADICIONADOS por cima da lista negra fixa do mod (não dá pra remover ou sobrescrever ela). IDs exatos (\"minecraft:netherite_sword\"), um mod inteiro com \"modid:*\" (\"avaritia:*\"), ou - sem \":\" - um trecho do ID (\"sword\").",
 
   "entity.trainingdummy.jack": "Jack o' Lantern",
+  "entity.trainingdummy.npc": "Boneco NPC",
   "trainingdummy.jack.title": "Configurar Jack o' Lantern",
   "trainingdummy.jack.name": "Nome",
   "trainingdummy.jack.health": "Vida máx.",
