@@ -151,6 +151,7 @@ dependencies {
     localRuntime "maven.modrinth:relics-mod:${relics_version}"
     localRuntime "maven.modrinth:shatterbyte-lib:${shatterlib_version}"
     localRuntime "maven.modrinth:architectury-api:${architectury_version}"
+    compileOnly "maven.modrinth:jei:${jei_version}"
     localRuntime "maven.modrinth:jei:${jei_version}"
 
 

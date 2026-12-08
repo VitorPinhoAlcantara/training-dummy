@@ -78,5 +78,11 @@
       { "name": "trainingdummy:meioelfo_hurt_2", "weight": 20 },
       { "name": "trainingdummy:meioelfo_hurt_3", "weight": 5 }
     ]
+  },
+  "entity.dummy.matuzzo_hurt": {
+    "sounds": [
+      { "name": "trainingdummy:matuzzo_hurt_1", "weight": 1 },
+      { "name": "trainingdummy:matuzzo_hurt_2", "weight": 1 }
+    ]
   }
 }

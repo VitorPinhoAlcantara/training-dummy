@@ -69,7 +69,7 @@ public class JackDummyEntity extends PathfinderMob implements IEntityWithComplex
     private UUID owner;
     private double defense = LEGACY_DEFENSE;
     private double regenPerSecond = 0.0D;
-    private boolean bossBarEnabled = true;
+    private boolean bossBarEnabled = false;
     private JackConfig.FilterMode filterMode = JackConfig.FilterMode.ALL;
     private Set<String> filterNames = Set.of();
     private String skinNick = "";
@@ -308,7 +308,7 @@ public class JackDummyEntity extends PathfinderMob implements IEntityWithComplex
         this.owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
         this.defense = tag.contains("Defense") ? tag.getDouble("Defense") : LEGACY_DEFENSE;
         this.regenPerSecond = tag.getDouble("RegenPerSecond");
-        this.bossBarEnabled = !tag.contains("BossBar") || tag.getBoolean("BossBar");
+        this.bossBarEnabled = tag.getBoolean("BossBar");
         this.filterMode = JackConfig.FilterMode.byName(tag.getString("FilterMode"));
         String names = tag.getString("FilterNames");
         this.filterNames = names.isEmpty() ? Set.of() : new HashSet<>(Arrays.asList(names.split(",")));

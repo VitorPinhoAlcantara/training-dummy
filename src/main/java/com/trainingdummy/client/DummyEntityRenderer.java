@@ -17,7 +17,7 @@ import net.minecraft.resources.ResourceLocation;
 public class DummyEntityRenderer extends LivingEntityRenderer<DummyEntity, PlayerModel<DummyEntity>> {
 
     private static final ResourceLocation DEFAULT_SKIN =
-            ResourceLocation.withDefaultNamespace("textures/entity/player/wide/steve.png");
+            ResourceLocation.fromNamespaceAndPath(TrainingDummyMod.MODID, "textures/entity/dummy_skin.png");
 
 
     private static final String IMMORTAL_NICK = "Immortal";

@@ -35,7 +35,11 @@ public final class DummySkinCache {
             SkullBlockEntity.fetchGameProfile(name).thenAcceptAsync(profile -> {
                 if (profile.isPresent()) {
                     mc.getSkinManager().getOrLoad(profile.get())
-                            .thenAcceptAsync(skin -> RESOLVED.put(key, skin), mc);
+                            .thenAcceptAsync(skin -> {
+                                if (!skin.texture().getPath().startsWith("textures/entity/player/")) {
+                                    RESOLVED.put(key, skin);
+                                }
+                            }, mc);
                 }
             }, mc);
         }
