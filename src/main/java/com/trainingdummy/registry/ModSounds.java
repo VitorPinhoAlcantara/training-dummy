@@ -48,6 +48,9 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> LE_RAI_HURT = SOUND_EVENTS.register("entity.dummy.le_rai_hurt",
             () -> SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath(TrainingDummyMod.MODID, "entity.dummy.le_rai_hurt")));
 
+    public static final DeferredHolder<SoundEvent, SoundEvent> MATUZZO_HURT = SOUND_EVENTS.register("entity.dummy.matuzzo_hurt",
+            () -> SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath(TrainingDummyMod.MODID, "entity.dummy.matuzzo_hurt")));
+
     public static final DeferredHolder<SoundEvent, SoundEvent> JAZARAGAMER_PLACE = SOUND_EVENTS.register("entity.dummy.jazaragamer_place",
             () -> SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath(TrainingDummyMod.MODID, "entity.dummy.jazaragamer_place")));
 

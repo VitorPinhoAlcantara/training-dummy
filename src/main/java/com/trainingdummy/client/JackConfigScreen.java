@@ -85,7 +85,7 @@ public class JackConfigScreen extends Screen {
                 .create(right + LABEL_WIDTH, top, FIELD_WIDTH, 20, Component.translatable("trainingdummy.jack.weapon")));
         this.label(right, top, "weapon", this.weaponButton);
 
-        this.bossBarButton = this.addRenderableWidget(CycleButton.onOffBuilder(true).displayOnlyValue()
+        this.bossBarButton = this.addRenderableWidget(CycleButton.onOffBuilder(false).displayOnlyValue()
                 .create(right + LABEL_WIDTH, top + ROW, FIELD_WIDTH, 20, Component.translatable("trainingdummy.jack.bossbar")));
         this.label(right, top + ROW, "bossbar", this.bossBarButton);
 

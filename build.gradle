@@ -150,6 +150,7 @@ dependencies {
 
 
     localRuntime "maven.modrinth:artifacts:${artifacts_version}"
+    compileOnly "maven.modrinth:jei:${jei_version}"
     localRuntime "maven.modrinth:jei:${jei_version}"
     localRuntime "maven.modrinth:jade:${jade_version}"
     localRuntime "maven.modrinth:mahou-tsukai:${mahoutsukai_version}"

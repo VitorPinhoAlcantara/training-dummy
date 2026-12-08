@@ -22,7 +22,7 @@ import java.util.Optional;
 
 public class DummyEntityRenderer extends LivingEntityRenderer<DummyEntity, DummyRenderState, HumanoidModel<DummyRenderState>> {
 
-    public static final Identifier DEFAULT_SKIN = Identifier.withDefaultNamespace("textures/entity/player/wide/steve.png");
+    public static final Identifier DEFAULT_SKIN = Identifier.fromNamespaceAndPath(TrainingDummyMod.MODID, "textures/entity/dummy_skin.png");
 
 
     private static final String IMMORTAL_NICK = "Immortal";
@@ -71,7 +71,7 @@ public class DummyEntityRenderer extends LivingEntityRenderer<DummyEntity, Dummy
         if (!name.isBlank()) {
             Optional<PlayerSkinRenderCache.RenderInfo> info =
                     this.skinRenderCache.lookup(ResolvableProfile.createUnresolved(name)).getNow(Optional.empty());
-            if (info.isPresent()) {
+            if (info.isPresent() && !info.get().playerSkin().body().texturePath().getPath().startsWith("textures/entity/player/")) {
                 PlayerSkin skin = info.get().playerSkin();
                 state.skinTexture = skin.body().texturePath();
                 state.skinModel = skin.model();
