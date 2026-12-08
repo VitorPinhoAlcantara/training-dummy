@@ -3,6 +3,7 @@ package com.trainingdummy.registry;
 import com.trainingdummy.TrainingDummyMod;
 import com.trainingdummy.entity.DummyEntity;
 import com.trainingdummy.entity.JackDummyEntity;
+import com.trainingdummy.entity.NpcDummyEntity;
 import com.trainingdummy.entity.ScoreboardDummyEntity;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
@@ -38,6 +39,13 @@ public final class ModEntities {
                     .clientTrackingRange(10)
                     .build(ResourceKey.create(Registries.ENTITY_TYPE,
                             Identifier.fromNamespaceAndPath(TrainingDummyMod.MODID, "jack"))));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<NpcDummyEntity>> NPC =
+            ENTITY_TYPES.register("npc", () -> EntityType.Builder.of(NpcDummyEntity::new, MobCategory.MISC)
+                    .sized(0.6F, 1.95F)
+                    .clientTrackingRange(10)
+                    .build(ResourceKey.create(Registries.ENTITY_TYPE,
+                            Identifier.fromNamespaceAndPath(TrainingDummyMod.MODID, "npc"))));
 
     private ModEntities() {
     }

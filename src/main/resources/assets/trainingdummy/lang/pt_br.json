@@ -115,6 +115,7 @@
   "trainingdummy.damagecategory.magic": "Mágico",
 
   "entity.trainingdummy.jack": "Jack o' Lantern",
+  "entity.trainingdummy.npc": "Boneco NPC",
   "trainingdummy.jack.title": "Configurar Jack o' Lantern",
   "trainingdummy.jack.name": "Nome",
   "trainingdummy.jack.health": "Vida máx.",

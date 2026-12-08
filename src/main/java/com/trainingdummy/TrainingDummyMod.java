@@ -5,6 +5,7 @@ import com.trainingdummy.config.ClientConfig;
 import com.trainingdummy.config.CommonConfig;
 import com.trainingdummy.entity.DummyEntity;
 import com.trainingdummy.entity.JackDummyEntity;
+import com.trainingdummy.entity.NpcDummyEntity;
 import com.trainingdummy.network.DummyClearEffectsPayload;
 import com.trainingdummy.network.DummyCuriosPagePayload;
 import com.trainingdummy.network.DummyDamagePayload;
@@ -78,6 +79,7 @@ public class TrainingDummyMod {
         event.put(ModEntities.DUMMY.get(), DummyEntity.createAttributes().build());
         event.put(ModEntities.SCOREBOARD_DUMMY.get(), DummyEntity.createAttributes().build());
         event.put(ModEntities.JACK.get(), JackDummyEntity.createAttributes().build());
+        event.put(ModEntities.NPC.get(), NpcDummyEntity.createAttributes().build());
     }
 
     private void registerPayloads(RegisterPayloadHandlersEvent event) {

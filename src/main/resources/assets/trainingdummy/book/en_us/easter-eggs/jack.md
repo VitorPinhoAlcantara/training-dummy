@@ -1,6 +1,5 @@
 ---
 parent: easter-eggs
-spoiler: true
 ---
 # Jack o'Lantern
 
