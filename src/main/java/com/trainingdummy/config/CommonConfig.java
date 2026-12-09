@@ -23,7 +23,7 @@ public final class CommonConfig {
 
     public static final ModConfigSpec.DoubleValue BAIT_RADIUS = BUILDER
             .comment("How far (in blocks) mobs are pulled from to attack a dummy holding the lure bait in its main hand.")
-            .defineInRange("baitRadius", 128.0D, 1.0D, 128.0D);
+            .defineInRange("baitRadius", 32.0D, 1.0D, 128.0D);
 
     public static final ModConfigSpec.ConfigValue<String> MODPACK_ID = BUILDER
             .comment("Identifies this server's modpack to the scoreboard dummy's leaderboard worker. Every server " +
@@ -39,8 +39,8 @@ public final class CommonConfig {
 
     public static final ModConfigSpec.IntValue LEADERBOARD_REFRESH_SECONDS = BUILDER
             .comment("Minimum time between re-fetching the global leaderboard from the worker. The server " +
-                    "only fetches it on demand, when a player opens the scoreboard dummy's screen and the " +
-                    "cached copy is older than this - with nobody opening the screen, no fetch ever happens. " +
+                    "only fetches it on demand, when a player opens the scoreboard dummy's screen or a record is " +
+                    "hit before the leaderboard was loaded, and only if the cached copy is older than this. " +
                     "Only used while globalLeaderboardEnabled is on.")
             .defineInRange("leaderboardRefreshSeconds", 600, 10, 86_400);
 

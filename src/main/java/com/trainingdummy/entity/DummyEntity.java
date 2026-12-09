@@ -205,7 +205,7 @@ public class DummyEntity extends LivingEntity {
 
 
 
-            if (mob.hasLineOfSight(this)) {
+            if (mob.getTarget() != this && mob.hasLineOfSight(this)) {
                 mob.setTarget(this);
 
 

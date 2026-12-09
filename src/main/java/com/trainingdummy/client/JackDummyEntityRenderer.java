@@ -49,6 +49,11 @@ public class JackDummyEntityRenderer extends HumanoidMobRenderer<JackDummyEntity
     }
 
     @Override
+    protected void scale(JackDummyEntity entity, PoseStack poseStack, float partialTicks) {
+        poseStack.scale(0.9375F, 0.9375F, 0.9375F);
+    }
+
+    @Override
     public ResourceLocation getTextureLocation(JackDummyEntity entity) {
         if (entity.getSkinFile().length > 0) {
             return JackSkinTextures.get(entity.getSkinFile()).map(JackSkinTextures.Skin::texture).orElse(SKIN);

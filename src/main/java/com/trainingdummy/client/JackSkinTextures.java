@@ -11,6 +11,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.WeakHashMap;
 
 final class JackSkinTextures {
 
@@ -18,9 +19,11 @@ final class JackSkinTextures {
     }
 
     private static final Map<Integer, Optional<Skin>> CACHE = new HashMap<>();
+    private static final Map<byte[], Optional<Skin>> BY_ARRAY = new WeakHashMap<>();
 
     static Optional<Skin> get(byte[] png) {
-        return CACHE.computeIfAbsent(Arrays.hashCode(png), hash -> load(hash, png));
+        return BY_ARRAY.computeIfAbsent(png,
+                array -> CACHE.computeIfAbsent(Arrays.hashCode(array), hash -> load(hash, array)));
     }
 
     private static Optional<Skin> load(int hash, byte[] png) {

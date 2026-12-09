@@ -21,10 +21,24 @@ import java.io.Writer;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 
 public final class LeaderboardPersistence {
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+
+    private static final ExecutorService WRITER = Executors.newSingleThreadExecutor(runnable -> {
+        Thread thread = new Thread(runnable, "TrainingDummy leaderboard save");
+        thread.setDaemon(true);
+        return thread;
+    });
+    private static final AtomicReference<PendingWrite> PENDING = new AtomicReference<>();
+
+    private record PendingWrite(Path path, JsonElement json) {
+    }
 
     private static Path filePath;
     private static HolderLookup.Provider registries;
@@ -45,6 +59,12 @@ public final class LeaderboardPersistence {
 
     public static void unbind() {
         save();
+        try {
+            WRITER.submit(() -> {
+            }).get(10, TimeUnit.SECONDS);
+        } catch (Exception e) {
+            TrainingDummyMod.LOGGER.error("Timed out saving leaderboard data", e);
+        }
         filePath = null;
         registries = null;
     }
@@ -61,12 +81,22 @@ public final class LeaderboardPersistence {
         DataResult<JsonElement> result = PersistedLeaderboardState.CODEC.encodeStart(ops, state);
         result.resultOrPartial(error -> TrainingDummyMod.LOGGER.error("Failed to encode leaderboard data: {}", error))
                 .ifPresent(json -> {
-                    try (Writer writer = Files.newBufferedWriter(filePath)) {
-                        GSON.toJson(json, writer);
-                    } catch (IOException e) {
-                        TrainingDummyMod.LOGGER.error("Failed to save leaderboard data", e);
+                    if (PENDING.getAndSet(new PendingWrite(filePath, json)) == null) {
+                        WRITER.execute(LeaderboardPersistence::writePending);
                     }
                 });
+    }
+
+    private static void writePending() {
+        PendingWrite write = PENDING.getAndSet(null);
+        if (write == null) {
+            return;
+        }
+        try (Writer writer = Files.newBufferedWriter(write.path())) {
+            GSON.toJson(write.json(), writer);
+        } catch (IOException e) {
+            TrainingDummyMod.LOGGER.error("Failed to save leaderboard data", e);
+        }
     }
 
     public static synchronized void load() {

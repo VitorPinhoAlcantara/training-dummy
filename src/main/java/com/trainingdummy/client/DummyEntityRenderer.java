@@ -56,6 +56,11 @@ public class DummyEntityRenderer extends LivingEntityRenderer<LivingEntity, Play
     }
 
     @Override
+    protected void scale(LivingEntity entity, PoseStack poseStack, float partialTicks) {
+        poseStack.scale(0.9375F, 0.9375F, 0.9375F);
+    }
+
+    @Override
     public ResourceLocation getTextureLocation(LivingEntity entity) {
         String name = entity.getCustomName() != null ? entity.getCustomName().getString() : "";
         if (IMMORTAL_NICK.equalsIgnoreCase(name)) {

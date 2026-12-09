@@ -2,10 +2,20 @@
 
 All notable changes to this mod are documented here.
 
+## [1.11] - 2026-12-08
+
+### Added
+- JEI integration: searching the English item names (like "dummy") finds the mod's items in any language.
+- A new easter egg that turns dummies into NPCs.
+
+### Changed
+- Dummies without a player nickname now wear the mod's own skin instead of Steve. This also applies to the Scoreboard Dummy.
+- Portuguese (pt_br): "Dummy" is now translated as "Boneco" in item names and texts.
+
 ## [1.10] - 2026-12-07
 
 ### Added
-- Built-in guidebook. Craft it from a Book and a plain Dummy Spawner (it is also in the creative tab).
+- Built-in guidebook. Craft it from a Book and a plain Dummy Spawner.
 
 ### Removed
 - Removed the GuideMe integration and dependency.
