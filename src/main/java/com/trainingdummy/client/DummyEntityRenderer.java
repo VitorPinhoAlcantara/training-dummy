@@ -89,6 +89,11 @@ public class DummyEntityRenderer extends LivingEntityRenderer<LivingEntity, Dumm
     }
 
     @Override
+    protected void scale(DummyRenderState state, PoseStack poseStack) {
+        poseStack.scale(0.9375F, 0.9375F, 0.9375F);
+    }
+
+    @Override
     public Identifier getTextureLocation(DummyRenderState state) {
         return state.skinTexture;
     }

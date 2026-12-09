@@ -22,9 +22,6 @@ public final class ClientDamageTracker {
 
     private static final double MIN_DPS_WINDOW_SECONDS = 1.0D;
 
-
-
-
     private static final double STATE_EXPIRY_SECONDS = 30.0D;
 
     private static final Map<Integer, PerDummyState> STATES = new ConcurrentHashMap<>();

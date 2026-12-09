@@ -5,6 +5,7 @@ import com.trainingdummy.item.DummyStoredData;
 import com.trainingdummy.registry.ModDataComponents;
 import com.trainingdummy.registry.ModItems;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
@@ -16,6 +17,8 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.attribute.BedRule;
+import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -40,22 +43,33 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.BellBlock;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.NoteBlock;
-import net.minecraft.world.level.block.entity.JukeboxBlockEntity;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.gameevent.DynamicGameEventListener;
+import net.minecraft.world.level.gameevent.EntityPositionSource;
+import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.gameevent.GameEventListener;
+import net.minecraft.world.level.gameevent.PositionSource;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.function.BiConsumer;
 import java.util.List;
 
 public class NpcDummyEntity extends PathfinderMob {
@@ -73,21 +87,29 @@ public class NpcDummyEntity extends PathfinderMob {
     private static final String WINNER_NICK = "Topiinho";
     private static final String LOSER_NICK = "MitinhoPlayer";
     private static final int MOOD_TICKS = 80;
+    private static final int NIGHT_RADIUS = 8;
+    private static final int PUNISH_TICKS = 6000;
+    private static final float AMBUSH_CHANCE = 0.05F;
+    private static final int AMBUSH_MIN_DELAY_TICKS = 200;
+    private static final int AMBUSH_MAX_DELAY_TICKS = 600;
+    private static final double AMBUSH_RANGE = 16.0D;
 
     private enum Personality {
-        CALM(120, 3600, 200),
-        LAZY(400, 7200, 600),
-        BRAWLER(120, 1200, 400),
-        CURIOUS(60, 3600, 80);
+        CALM(120, 3600, 200, false),
+        LAZY(400, 7200, 600, true),
+        BRAWLER(120, 1200, 400, false),
+        CURIOUS(60, 3600, 80, false);
 
         final int strollInterval;
         final int fightInterval;
         final int tinkerChance;
+        final boolean sleepy;
 
-        Personality(int strollInterval, int fightInterval, int tinkerChance) {
+        Personality(int strollInterval, int fightInterval, int tinkerChance, boolean sleepy) {
             this.strollInterval = strollInterval;
             this.fightInterval = fightInterval;
             this.tinkerChance = tinkerChance;
+            this.sleepy = sleepy;
         }
 
         static Personality byName(String name) {
@@ -109,6 +131,15 @@ public class NpcDummyEntity extends PathfinderMob {
     private long fightCooldownUntil = 0L;
     private int moodTicks = 0;
     private boolean happy = false;
+    private int roamRadius = MIN_HOME_RADIUS;
+    private int punishTicks = 0;
+    private NpcDummyEntity ambushTarget;
+    private NpcDummyEntity watchedFighter;
+    private boolean bedtime = false;
+    private final Set<BlockPos> unreachableBeds = new HashSet<>();
+    private BlockPos jukeboxPos;
+    private final DynamicGameEventListener<JukeboxListener> jukeboxListener =
+            new DynamicGameEventListener<>(new JukeboxListener(new EntityPositionSource(this, this.getEyeHeight())));
 
     public NpcDummyEntity(EntityType<? extends NpcDummyEntity> type, Level level) {
         super(type, level);
@@ -129,6 +160,9 @@ public class NpcDummyEntity extends PathfinderMob {
         this.goalSelector.addGoal(0, new FloatGoal(this));
         this.goalSelector.addGoal(1, new OpenDoorGoal(this, true));
         this.goalSelector.addGoal(1, new MoodGoal(this));
+        this.goalSelector.addGoal(1, new PunishGoal(this));
+        this.goalSelector.addGoal(1, new AmbushGoal(this));
+        this.goalSelector.addGoal(1, new SleepGoal(this));
         this.goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.2D, false));
         this.goalSelector.addGoal(3, new SpectateGoal(this));
         this.goalSelector.addGoal(4, new DanceGoal(this));
@@ -151,7 +185,8 @@ public class NpcDummyEntity extends PathfinderMob {
 
     public void initializeFrom(DummyStoredData data) {
         this.originalData = data;
-        this.setHomeTo(this.blockPosition(), MIN_HOME_RADIUS + this.random.nextInt(MAX_HOME_RADIUS - MIN_HOME_RADIUS + 1));
+        this.roamRadius = MIN_HOME_RADIUS + this.random.nextInt(MAX_HOME_RADIUS - MIN_HOME_RADIUS + 1);
+        this.setHomeTo(this.blockPosition(), this.roamRadius);
         Personality[] personalities = Personality.values();
         this.personality = personalities[this.random.nextInt(personalities.length)];
         this.applyPersonality();
@@ -164,7 +199,70 @@ public class NpcDummyEntity extends PathfinderMob {
     }
 
     private boolean isIdle() {
-        return this.getTarget() == null && this.moodTicks == 0;
+        return this.getTarget() == null && this.moodTicks == 0 && this.punishTicks == 0
+                && this.ambushTarget == null && !this.isSleeping();
+    }
+
+    private boolean isBedtime() {
+        BlockPos home = this.hasHome() ? this.getHomePosition() : this.blockPosition();
+        BedRule rule = this.level().environmentAttributes().getValue(EnvironmentAttributes.BED_RULE, home);
+        if (rule.canSleep() == BedRule.Rule.NEVER) {
+            return false;
+        }
+        long time = this.level().getDefaultClockTime() % 24000L;
+        return this.personality.sleepy ? time >= 11500L || time < 1000L : time >= 12500L && time < 23500L;
+    }
+
+    @Nullable
+    private Player sleepingPlayerAt(BlockPos bed) {
+        List<Player> players = this.level().getEntitiesOfClass(Player.class, new AABB(bed).inflate(2.0D),
+                player -> player.isSleeping() && player.getSleepingPos().map(bed::equals).orElse(false));
+        return players.isEmpty() ? null : players.get(0);
+    }
+
+    @Nullable
+    private BlockPos findBed() {
+        BlockPos home = this.hasHome() ? this.getHomePosition() : this.blockPosition();
+        BlockPos free = null;
+        BlockPos taken = null;
+        double freeDist = Double.MAX_VALUE;
+        double takenDist = Double.MAX_VALUE;
+        for (BlockPos pos : BlockPos.betweenClosed(home.offset(-NIGHT_RADIUS, -3, -NIGHT_RADIUS),
+                home.offset(NIGHT_RADIUS, 3, NIGHT_RADIUS))) {
+            BlockState state = this.level().getBlockState(pos);
+            if (!(state.getBlock() instanceof BedBlock) || state.getValue(BedBlock.PART) != BedPart.HEAD
+                    || this.unreachableBeds.contains(pos)) {
+                continue;
+            }
+            double dist = pos.distSqr(home);
+            if (!state.getValue(BedBlock.OCCUPIED)) {
+                if (dist < freeDist) {
+                    free = pos.immutable();
+                    freeDist = dist;
+                }
+            } else if (dist < takenDist && this.sleepingPlayerAt(pos) != null) {
+                taken = pos.immutable();
+                takenDist = dist;
+            }
+        }
+        return free != null ? free : taken;
+    }
+
+    private void tryAmbush() {
+        List<NpcDummyEntity> sleepers = this.level().getEntitiesOfClass(NpcDummyEntity.class,
+                this.getBoundingBox().inflate(AMBUSH_RANGE), other -> other != this && other.isSleeping());
+        if (!sleepers.isEmpty()) {
+            this.ambushTarget = sleepers.get(this.random.nextInt(sleepers.size()));
+            this.stopSleeping();
+        }
+    }
+
+    private void punish() {
+        if (this.isSleeping()) {
+            this.stopSleeping();
+        }
+        this.moodTicks = 0;
+        this.punishTicks = PUNISH_TICKS;
     }
 
     private String nick() {
@@ -189,6 +287,16 @@ public class NpcDummyEntity extends PathfinderMob {
         super.setTarget(target);
         if (target instanceof NpcDummyEntity other && other.getTarget() != this) {
             other.setTarget(this);
+            this.callSpectators(other);
+        }
+    }
+
+    private void callSpectators(NpcDummyEntity other) {
+        BlockPos fightPos = this.blockPosition();
+        for (NpcDummyEntity spectator : this.level().getEntitiesOfClass(NpcDummyEntity.class,
+                this.getBoundingBox().inflate(SpectateGoal.RADIUS),
+                npc -> npc != this && npc != other && npc.isIdle() && npc.isWithinHome(fightPos))) {
+            spectator.watchedFighter = this;
         }
     }
 
@@ -236,6 +344,32 @@ public class NpcDummyEntity extends PathfinderMob {
             this.fightHits = 0;
         } else if (++this.fightTicks >= FIGHT_TICKS) {
             this.endFight();
+        }
+        if (this.punishTicks > 0) {
+            this.punishTicks--;
+        }
+        if (this.tickCount % 20 == 0 && this.hasHome()) {
+            this.bedtime = this.isBedtime();
+            if (!this.bedtime) {
+                this.unreachableBeds.clear();
+            }
+            int radius = this.bedtime ? NIGHT_RADIUS : this.roamRadius;
+            if (this.getHomeRadius() != radius) {
+                this.setHomeTo(this.getHomePosition(), radius);
+            }
+            if (!this.bedtime && this.isSleeping()) {
+                this.stopSleeping();
+            }
+        }
+        if (this.jukeboxPos != null && this.tickCount % 20 == 0
+                && (!this.jukeboxPos.closerToCenterThan(this.position(), GameEvent.JUKEBOX_PLAY.value().notificationRadius())
+                        || !this.level().getBlockState(this.jukeboxPos).is(Blocks.JUKEBOX))) {
+            this.jukeboxPos = null;
+        }
+        if (this.punishTicks > 0 && this.moodTicks == 0 && this.punishTicks % 10 == 0
+                && this.level() instanceof ServerLevel punishLevel) {
+            punishLevel.sendParticles(ParticleTypes.ANGRY_VILLAGER,
+                    this.getX(), this.getY() + this.getBbHeight() + 0.3D, this.getZ(), 3, 0.3D, 0.2D, 0.3D, 0.0D);
         }
         if (this.moodTicks > 0) {
             this.moodTicks--;
@@ -313,6 +447,8 @@ public class NpcDummyEntity extends PathfinderMob {
             output.store("OriginalData", DummyStoredData.CODEC, this.originalData);
         }
         output.putString("Personality", this.personality.name());
+        output.putInt("RoamRadius", this.roamRadius);
+        output.putInt("PunishTicks", this.punishTicks);
     }
 
     @Override
@@ -320,6 +456,8 @@ public class NpcDummyEntity extends PathfinderMob {
         super.readAdditionalSaveData(input);
         this.originalData = input.read("OriginalData", DummyStoredData.CODEC).orElse(NO_DATA);
         this.personality = Personality.byName(input.getStringOr("Personality", ""));
+        this.roamRadius = input.getIntOr("RoamRadius", Math.max(this.getHomeRadius(), MIN_HOME_RADIUS));
+        this.punishTicks = input.getIntOr("PunishTicks", 0);
         this.applyPersonality();
     }
 
@@ -359,6 +497,9 @@ public class NpcDummyEntity extends PathfinderMob {
                 }
                 return;
             }
+            if (this.npc.tickCount % 2 != 0) {
+                return;
+            }
             Vec3 forward = Vec3.directionFromRotation(0.0F, this.npc.getYRot());
             this.npc.getLookControl().setLookAt(this.npc.getX() + forward.x, this.npc.getY(), this.npc.getZ() + forward.z);
         }
@@ -370,15 +511,226 @@ public class NpcDummyEntity extends PathfinderMob {
         }
     }
 
+    private static final class SleepGoal extends Goal {
+
+        private static final int SCAN_INTERVAL_TICKS = 100;
+        private static final int EMPTY_SCAN_INTERVAL_TICKS = 600;
+        private static final int GIVE_UP_TICKS = 400;
+        private static final int REPATH_TICKS = 20;
+        private static final double REACH_SQR = 2.0D * 2.0D;
+
+        private final NpcDummyEntity npc;
+        private BlockPos bed;
+        private int nextScanTick;
+        private int ticks;
+        private int ambushDelay;
+        private boolean failed;
+
+        SleepGoal(NpcDummyEntity npc) {
+            this.npc = npc;
+            this.setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP));
+        }
+
+        private boolean awake() {
+            return this.npc.getTarget() == null && this.npc.moodTicks == 0 && this.npc.punishTicks == 0
+                    && this.npc.ambushTarget == null && this.npc.bedtime;
+        }
+
+        @Override
+        public boolean canUse() {
+            if (!this.awake()) {
+                return false;
+            }
+            if (this.npc.isSleeping()) {
+                this.bed = this.npc.getSleepingPos().orElse(null);
+                return this.bed != null;
+            }
+            if (this.npc.tickCount < this.nextScanTick || !this.npc.isWithinHome()) {
+                return false;
+            }
+            this.bed = this.npc.findBed();
+            this.nextScanTick = this.npc.tickCount + (this.bed == null ? EMPTY_SCAN_INTERVAL_TICKS : SCAN_INTERVAL_TICKS);
+            return this.bed != null;
+        }
+
+        @Override
+        public void start() {
+            this.ticks = 0;
+            this.failed = false;
+            if (!this.npc.isSleeping()) {
+                Path path = this.npc.getNavigation().createPath(this.bed, 1);
+                if (path == null || !path.canReach()) {
+                    this.failed = true;
+                } else {
+                    this.npc.getNavigation().moveTo(path, 0.8D);
+                }
+            }
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return this.awake() && !this.failed && (this.npc.isSleeping() || this.ticks < GIVE_UP_TICKS);
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public void tick() {
+            if (this.npc.isSleeping()) {
+                if (this.ambushDelay > 0 && --this.ambushDelay == 0) {
+                    this.npc.tryAmbush();
+                }
+                return;
+            }
+            this.ticks++;
+            if (this.npc.distanceToSqr(Vec3.atBottomCenterOf(this.bed)) > REACH_SQR) {
+                if (this.npc.getNavigation().isDone() && this.ticks % REPATH_TICKS == 0
+                        && !this.npc.getNavigation().moveTo(this.bed.getX() + 0.5D, this.bed.getY(), this.bed.getZ() + 0.5D, 0.8D)) {
+                    this.failed = true;
+                }
+                return;
+            }
+            BlockState state = this.npc.level().getBlockState(this.bed);
+            if (!(state.getBlock() instanceof BedBlock)) {
+                this.failed = true;
+                return;
+            }
+            if (state.getValue(BedBlock.OCCUPIED)) {
+                Player sleeper = this.npc.sleepingPlayerAt(this.bed);
+                if (sleeper == null) {
+                    this.failed = true;
+                    return;
+                }
+                this.npc.swing(InteractionHand.MAIN_HAND);
+                sleeper.stopSleepInBed(true, true);
+            }
+            this.npc.getNavigation().stop();
+            this.npc.startSleeping(this.bed);
+            this.ambushDelay = this.npc.getRandom().nextFloat() < AMBUSH_CHANCE
+                    ? AMBUSH_MIN_DELAY_TICKS + this.npc.getRandom().nextInt(AMBUSH_MAX_DELAY_TICKS - AMBUSH_MIN_DELAY_TICKS + 1)
+                    : 0;
+        }
+
+        @Override
+        public void stop() {
+            if (this.bed != null && !this.npc.isSleeping() && (this.failed || this.ticks >= GIVE_UP_TICKS)) {
+                this.npc.unreachableBeds.add(this.bed);
+            }
+            if (this.npc.isSleeping()) {
+                this.npc.stopSleeping();
+            }
+            this.ambushDelay = 0;
+            this.bed = null;
+        }
+    }
+
+    private static final class AmbushGoal extends Goal {
+
+        private static final int GIVE_UP_TICKS = 400;
+        private static final double REACH_SQR = 2.0D * 2.0D;
+
+        private final NpcDummyEntity npc;
+        private int ticks;
+
+        AmbushGoal(NpcDummyEntity npc) {
+            this.npc = npc;
+            this.setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP));
+        }
+
+        @Override
+        public boolean canUse() {
+            return this.npc.ambushTarget != null && this.npc.getTarget() == null;
+        }
+
+        @Override
+        public void start() {
+            this.ticks = 0;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return this.canUse() && this.npc.ambushTarget.isAlive() && this.ticks < GIVE_UP_TICKS;
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public void tick() {
+            this.ticks++;
+            NpcDummyEntity victim = this.npc.ambushTarget;
+            if (victim == null) {
+                return;
+            }
+            this.npc.getLookControl().setLookAt(victim);
+            if (this.npc.distanceToSqr(victim) > REACH_SQR) {
+                if (this.npc.getNavigation().isDone() && this.ticks % 20 == 0) {
+                    this.npc.getNavigation().moveTo(victim, 1.0D);
+                }
+                return;
+            }
+            this.npc.getNavigation().stop();
+            this.npc.swing(InteractionHand.MAIN_HAND);
+            if (this.npc.level() instanceof ServerLevel level) {
+                this.npc.doHurtTarget(level, victim);
+            }
+            victim.punish();
+            this.npc.ambushTarget = null;
+            this.npc.startMood(true);
+        }
+
+        @Override
+        public void stop() {
+            this.npc.ambushTarget = null;
+            this.npc.getNavigation().stop();
+        }
+    }
+
+    private static final class PunishGoal extends Goal {
+
+        private final NpcDummyEntity npc;
+
+        PunishGoal(NpcDummyEntity npc) {
+            this.npc = npc;
+            this.setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP));
+        }
+
+        @Override
+        public boolean canUse() {
+            return this.npc.punishTicks > 0 && this.npc.moodTicks == 0 && this.npc.getTarget() == null;
+        }
+
+        @Override
+        public void start() {
+            this.npc.getNavigation().stop();
+            this.npc.setPose(Pose.CROUCHING);
+        }
+
+        @Override
+        public void stop() {
+            this.npc.setPose(Pose.STANDING);
+        }
+
+        @Override
+        public void tick() {
+            Vec3 forward = Vec3.directionFromRotation(0.0F, this.npc.getYRot());
+            this.npc.getLookControl().setLookAt(this.npc.getX() + forward.x, this.npc.getY(), this.npc.getZ() + forward.z);
+        }
+    }
+
     private static final class SpectateGoal extends Goal {
 
-        private static final int SCAN_INTERVAL_TICKS = 20;
         private static final double RADIUS = 12.0D;
         private static final double WATCH_DISTANCE_SQR = 4.0D * 4.0D;
 
         private final NpcDummyEntity npc;
         private NpcDummyEntity fighter;
-        private int nextScanTick;
+        private int ticks;
 
         SpectateGoal(NpcDummyEntity npc) {
             this.npc = npc;
@@ -387,16 +739,16 @@ public class NpcDummyEntity extends PathfinderMob {
 
         @Override
         public boolean canUse() {
-            if (!this.npc.isIdle() || this.npc.tickCount < this.nextScanTick) {
+            NpcDummyEntity watched = this.npc.watchedFighter;
+            if (watched == null) {
                 return false;
             }
-            this.nextScanTick = this.npc.tickCount + SCAN_INTERVAL_TICKS;
-            List<NpcDummyEntity> fighters = this.npc.level().getEntitiesOfClass(NpcDummyEntity.class,
-                    this.npc.getBoundingBox().inflate(RADIUS),
-                    other -> other != this.npc && other.getTarget() instanceof NpcDummyEntity
-                            && this.npc.isWithinHome(other.blockPosition()));
-            this.fighter = fighters.isEmpty() ? null : fighters.get(0);
-            return this.fighter != null;
+            if (!watched.isAlive() || !(watched.getTarget() instanceof NpcDummyEntity)) {
+                this.npc.watchedFighter = null;
+                return false;
+            }
+            this.fighter = watched;
+            return this.npc.isIdle();
         }
 
         @Override
@@ -412,9 +764,10 @@ public class NpcDummyEntity extends PathfinderMob {
 
         @Override
         public void tick() {
+            this.ticks++;
             this.npc.getLookControl().setLookAt(this.fighter);
             if (this.npc.distanceToSqr(this.fighter) > WATCH_DISTANCE_SQR) {
-                if (this.npc.getNavigation().isDone()) {
+                if (this.npc.getNavigation().isDone() && this.ticks % 20 == 0) {
                     this.npc.getNavigation().moveTo(this.fighter, 0.9D);
                 }
                 return;
@@ -431,18 +784,56 @@ public class NpcDummyEntity extends PathfinderMob {
         @Override
         public void stop() {
             this.fighter = null;
+            this.npc.watchedFighter = null;
             this.npc.getNavigation().stop();
+        }
+    }
+
+    @Override
+    public void updateDynamicGameEventListener(BiConsumer<DynamicGameEventListener<?>, ServerLevel> action) {
+        if (this.level() instanceof ServerLevel serverLevel) {
+            action.accept(this.jukeboxListener, serverLevel);
+        }
+    }
+
+    private final class JukeboxListener implements GameEventListener {
+
+        private final PositionSource source;
+
+        JukeboxListener(PositionSource source) {
+            this.source = source;
+        }
+
+        @Override
+        public PositionSource getListenerSource() {
+            return this.source;
+        }
+
+        @Override
+        public int getListenerRadius() {
+            return GameEvent.JUKEBOX_PLAY.value().notificationRadius();
+        }
+
+        @Override
+        public boolean handleGameEvent(ServerLevel level, Holder<GameEvent> event, GameEvent.Context context, Vec3 sourcePos) {
+            if (event.is(GameEvent.JUKEBOX_PLAY)) {
+                NpcDummyEntity.this.jukeboxPos = BlockPos.containing(sourcePos);
+                return true;
+            }
+            if (event.is(GameEvent.JUKEBOX_STOP_PLAY)) {
+                BlockPos pos = BlockPos.containing(sourcePos);
+                if (pos.equals(NpcDummyEntity.this.jukeboxPos)) {
+                    NpcDummyEntity.this.jukeboxPos = null;
+                }
+                return true;
+            }
+            return false;
         }
     }
 
     private static final class DanceGoal extends Goal {
 
-        private static final int SCAN_INTERVAL_TICKS = 20;
-        private static final int RADIUS = 8;
-
         private final NpcDummyEntity npc;
-        private int nextScanTick;
-        private boolean hearsMusic;
 
         DanceGoal(NpcDummyEntity npc) {
             this.npc = npc;
@@ -451,18 +842,7 @@ public class NpcDummyEntity extends PathfinderMob {
 
         @Override
         public boolean canUse() {
-            if (!this.npc.isIdle()) {
-                return false;
-            }
-            if (this.npc.tickCount >= this.nextScanTick) {
-                this.nextScanTick = this.npc.tickCount + SCAN_INTERVAL_TICKS;
-                Level level = this.npc.level();
-                this.hearsMusic = BlockPos.findClosestMatch(this.npc.blockPosition(), RADIUS, 4,
-                        pos -> level.getBlockState(pos).is(Blocks.JUKEBOX)
-                                && level.getBlockEntity(pos) instanceof JukeboxBlockEntity jukebox
-                                && jukebox.getSongPlayer().isPlaying()).isPresent();
-            }
-            return this.hearsMusic;
+            return this.npc.jukeboxPos != null && this.npc.isIdle();
         }
 
         @Override
@@ -501,6 +881,7 @@ public class NpcDummyEntity extends PathfinderMob {
         private BlockPos target;
         private int ticks;
         private int chestOpenTicks;
+        private Path path;
         private boolean done;
 
         TinkerGoal(NpcDummyEntity npc) {
@@ -514,7 +895,11 @@ public class NpcDummyEntity extends PathfinderMob {
                 return false;
             }
             this.target = this.findTarget();
-            return this.target != null;
+            if (this.target == null) {
+                return false;
+            }
+            this.path = this.npc.getNavigation().createPath(this.target, 1);
+            return this.path != null && this.path.canReach();
         }
 
         private BlockPos findTarget() {
@@ -534,7 +919,7 @@ public class NpcDummyEntity extends PathfinderMob {
             this.ticks = 0;
             this.chestOpenTicks = 0;
             this.done = false;
-            this.npc.getNavigation().moveTo(this.target.getX() + 0.5D, this.target.getY(), this.target.getZ() + 0.5D, 0.8D);
+            this.npc.getNavigation().moveTo(this.path, 0.8D);
         }
 
         @Override
@@ -612,6 +997,7 @@ public class NpcDummyEntity extends PathfinderMob {
                 this.chestOpenTicks = 0;
             }
             this.target = null;
+            this.path = null;
         }
     }
 }

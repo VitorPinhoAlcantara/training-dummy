@@ -77,6 +77,11 @@ public class JackDummyEntityRenderer extends LivingEntityRenderer<JackDummyEntit
     }
 
     @Override
+    protected void scale(JackRenderState state, PoseStack poseStack) {
+        poseStack.scale(0.9375F, 0.9375F, 0.9375F);
+    }
+
+    @Override
     public Identifier getTextureLocation(JackRenderState state) {
         return state.skinTexture;
     }

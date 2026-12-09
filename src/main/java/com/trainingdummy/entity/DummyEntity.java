@@ -188,7 +188,7 @@ public class DummyEntity extends LivingEntity {
         List<Mob> nearby = this.level().getEntitiesOfClass(Mob.class, area,
                 mob -> mob.isAlive() && mob instanceof Enemy);
         for (Mob mob : nearby) {
-            if (mob.hasLineOfSight(this)) {
+            if (mob.getTarget() != this && mob.hasLineOfSight(this)) {
                 mob.setTarget(this);
                 mob.getBrain().setMemory(MemoryModuleType.ATTACK_TARGET, this);
             }

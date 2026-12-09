@@ -16,7 +16,7 @@ public final class ClientConfig {
             .defineInRange("hitResetSeconds", 2.0D, 0.1D, 600.0D);
 
     public static final ModConfigSpec.DoubleValue DISPLAY_DURATION_SECONDS = BUILDER
-            .comment("How long the damage readout stays on screen/in chat after the last hit, in seconds.")
+            .comment("How long the damage readout stays on screen after the last hit, in seconds. SCREEN readout only: a chat message stays in the chat.")
             .defineInRange("displayDurationSeconds", 5.0D, 0.1D, 60.0D);
 
     public static final ModConfigSpec.EnumValue<DisplayLocation> DISPLAY_LOCATION = BUILDER

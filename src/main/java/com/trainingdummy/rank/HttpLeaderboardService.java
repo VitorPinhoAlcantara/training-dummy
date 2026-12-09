@@ -134,12 +134,12 @@ public class HttpLeaderboardService implements LeaderboardService {
     }
 
     private long logRequest(String label) {
-        TrainingDummyMod.LOGGER.info("Leaderboard request: {}", label);
+        TrainingDummyMod.LOGGER.debug("Leaderboard request: {}", label);
         return System.nanoTime();
     }
 
     private void logResult(String label, long startNanos, String outcome) {
-        TrainingDummyMod.LOGGER.info("Leaderboard response: {} -> {} ({} ms)", label, outcome,
+        TrainingDummyMod.LOGGER.debug("Leaderboard response: {} -> {} ({} ms)", label, outcome,
                 (System.nanoTime() - startNanos) / 1_000_000L);
     }
 

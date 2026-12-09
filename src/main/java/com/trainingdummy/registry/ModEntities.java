@@ -20,14 +20,16 @@ public final class ModEntities {
 
     public static final DeferredHolder<EntityType<?>, EntityType<DummyEntity>> DUMMY =
             ENTITY_TYPES.register("dummy", () -> EntityType.Builder.of(DummyEntity::new, MobCategory.MISC)
-                    .sized(0.6F, 1.95F)
+                    .sized(0.6F, 1.8F)
+                    .eyeHeight(1.62F)
                     .clientTrackingRange(10)
                     .build(ResourceKey.create(Registries.ENTITY_TYPE,
                             Identifier.fromNamespaceAndPath(TrainingDummyMod.MODID, "dummy"))));
 
     public static final DeferredHolder<EntityType<?>, EntityType<ScoreboardDummyEntity>> SCOREBOARD_DUMMY =
             ENTITY_TYPES.register("scoreboard_dummy", () -> EntityType.Builder.of(ScoreboardDummyEntity::new, MobCategory.MISC)
-                    .sized(0.6F, 1.95F)
+                    .sized(0.6F, 1.8F)
+                    .eyeHeight(1.62F)
                     .clientTrackingRange(10)
                     .fireImmune()
                     .build(ResourceKey.create(Registries.ENTITY_TYPE,
@@ -35,14 +37,16 @@ public final class ModEntities {
 
     public static final DeferredHolder<EntityType<?>, EntityType<JackDummyEntity>> JACK =
             ENTITY_TYPES.register("jack", () -> EntityType.Builder.of(JackDummyEntity::new, MobCategory.MISC)
-                    .sized(0.6F, 1.95F)
+                    .sized(0.6F, 1.8F)
+                    .eyeHeight(1.62F)
                     .clientTrackingRange(10)
                     .build(ResourceKey.create(Registries.ENTITY_TYPE,
                             Identifier.fromNamespaceAndPath(TrainingDummyMod.MODID, "jack"))));
 
     public static final DeferredHolder<EntityType<?>, EntityType<NpcDummyEntity>> NPC =
             ENTITY_TYPES.register("npc", () -> EntityType.Builder.of(NpcDummyEntity::new, MobCategory.MISC)
-                    .sized(0.6F, 1.95F)
+                    .sized(0.6F, 1.8F)
+                    .eyeHeight(1.62F)
                     .clientTrackingRange(10)
                     .build(ResourceKey.create(Registries.ENTITY_TYPE,
                             Identifier.fromNamespaceAndPath(TrainingDummyMod.MODID, "npc"))));
