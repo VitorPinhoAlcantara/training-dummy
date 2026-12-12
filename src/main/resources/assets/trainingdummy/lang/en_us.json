@@ -142,5 +142,14 @@
   "trainingdummy.jack.skin.choose": "Choose file...",
   "trainingdummy.jack.skin.invalid": "Needs a 64x64 PNG up to 24 KB",
   "trainingdummy.jack.skin.missing": "Choose a skin file first",
-  "trainingdummy.jack.confirm": "Confirm"
+  "trainingdummy.jack.confirm": "Confirm",
+  "trainingdummy.settings.title": "Dummy Settings",
+  "trainingdummy.settings.name": "Name",
+  "trainingdummy.settings.name.shown": "Name: Visible",
+  "trainingdummy.settings.name.hidden": "Name: Hidden",
+  "trainingdummy.settings.reloadSkin": "Reload Player Skin",
+  "trainingdummy.settings.reloadSkin.done": "Reloading skin...",
+  "trainingdummy.settings.reloadSkin.none": "No player skin for this name",
+  "trainingdummy.settings.chooseSkin": "Skin from file...",
+  "trainingdummy.settings.removeSkin": "Remove file skin"
 }

@@ -1,5 +1,6 @@
 package com.trainingdummy.client;
 
+import com.trainingdummy.TrainingDummyMod;
 import com.trainingdummy.config.ClientConfig;
 import com.trainingdummy.entity.DummyDisplayMetric;
 import com.trainingdummy.menu.DummyMenu;
@@ -11,8 +12,11 @@ import com.trainingdummy.network.DummySetMaxHealthPayload;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.SpriteIconButton;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
@@ -24,6 +28,8 @@ public class DummyScreen extends AbstractContainerScreen<DummyMenu> {
     private static final int SHADOW = 0xFF555555;
     private static final int SLOT_WELL = 0xFF8B8B8B;
     private static final int LABEL_COLOR = 0xFF404040;
+
+    private static final Identifier SETTINGS_ICON = Identifier.fromNamespaceAndPath(TrainingDummyMod.MODID, "icon/settings");
 
     private EditBox maxHealthBox;
     private DummyDisplayMetric displayMetric;
@@ -75,7 +81,15 @@ public class DummyScreen extends AbstractContainerScreen<DummyMenu> {
         this.addRenderableWidget(this.maxHealthBox);
 
         this.addRenderableWidget(Button.builder(Component.translatable("trainingdummy.gui.maxHealth.set"),
-                b -> this.submitMaxHealth()).bounds(controlsX + 104, fieldY, 60, 16).build());
+                b -> this.submitMaxHealth()).bounds(controlsX + 104, fieldY, 40, 16).build());
+
+        Component settings = Component.translatable("trainingdummy.settings.title");
+        SpriteIconButton settingsButton = SpriteIconButton.builder(settings,
+                        b -> this.minecraft.pushGuiLayer(new DummySettingsScreen(this.menu.getDummy())), true)
+                .sprite(SETTINGS_ICON, 12, 12).size(16, 16).build();
+        settingsButton.setPosition(controlsX + 148, fieldY);
+        settingsButton.setTooltip(Tooltip.create(settings));
+        this.addRenderableWidget(settingsButton);
 
         int effectsY = fieldY + 20;
         this.addRenderableWidget(Button.builder(Component.translatable("trainingdummy.gui.clearEffects"),

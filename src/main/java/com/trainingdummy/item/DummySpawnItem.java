@@ -134,7 +134,7 @@ public class DummySpawnItem extends Item {
         DummyStoredData stored = spawnerStack.get(ModDataComponents.DUMMY_DATA.get());
         Component itemName = spawnerStack.get(DataComponents.CUSTOM_NAME);
         dummy.setCustomName(itemName != null ? itemName : DummyEntity.DEFAULT_NAME);
-        dummy.setCustomNameVisible(true);
+        dummy.setCustomNameVisible(stored == null || !stored.nameHidden());
 
         if (!serverLevel.noCollision(dummy, dummy.getBoundingBox())) {
             return InteractionResult.FAIL;
@@ -145,6 +145,7 @@ public class DummySpawnItem extends Item {
 
         if (stored != null) {
             dummy.setMaxHealthOverride(stored.maxHealthOverride());
+            dummy.setSkinFile(stored.skinFile());
             if (stored.displayMetricCustomized()) {
                 dummy.setDisplayMetric(stored.displayMetric());
             }

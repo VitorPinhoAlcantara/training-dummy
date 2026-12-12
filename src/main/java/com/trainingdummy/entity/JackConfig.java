@@ -6,6 +6,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -140,6 +141,15 @@ public record JackConfig(
         }
         boolean ihdr = png[12] == 'I' && png[13] == 'H' && png[14] == 'D' && png[15] == 'R';
         return ihdr && readInt(png, 16) == 64 && readInt(png, 20) == 64;
+    }
+
+    public static byte[] decodeSkin(String encoded) {
+        try {
+            byte[] bytes = Base64.getDecoder().decode(encoded);
+            return isValidSkinPng(bytes) ? bytes : new byte[0];
+        } catch (IllegalArgumentException e) {
+            return new byte[0];
+        }
     }
 
     private static int readInt(byte[] bytes, int offset) {

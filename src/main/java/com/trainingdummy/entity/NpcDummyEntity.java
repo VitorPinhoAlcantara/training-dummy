@@ -3,6 +3,7 @@ package com.trainingdummy.entity;
 import com.trainingdummy.TrainingDummyMod;
 import com.trainingdummy.item.DummyStoredData;
 import com.trainingdummy.registry.ModDataComponents;
+import com.trainingdummy.registry.ModEntityDataSerializers;
 import com.trainingdummy.registry.ModItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -21,6 +22,8 @@ import net.minecraft.world.attribute.BedRule;
 import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -79,6 +82,9 @@ public class NpcDummyEntity extends PathfinderMob {
 
     private static final DummyStoredData NO_DATA =
             new DummyStoredData(-1.0D, List.of(), List.of(), DummyDisplayMetric.TOTAL, false);
+
+    private static final EntityDataAccessor<byte[]> DATA_SKIN_FILE =
+            SynchedEntityData.defineId(NpcDummyEntity.class, ModEntityDataSerializers.SKIN_FILE);
 
     private static final int MIN_HOME_RADIUS = 16;
     private static final int MAX_HOME_RADIUS = 48;
@@ -147,6 +153,21 @@ public class NpcDummyEntity extends PathfinderMob {
         this.applyPersonality();
     }
 
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(DATA_SKIN_FILE, new byte[0]);
+    }
+
+    public byte[] getSkinFile() {
+        return this.entityData.get(DATA_SKIN_FILE);
+    }
+
+    private void syncSkinFile() {
+        byte[] png = this.originalData.skinFile();
+        this.entityData.set(DATA_SKIN_FILE, JackConfig.isValidSkinPng(png) ? png : new byte[0]);
+    }
+
     public static AttributeSupplier.Builder createAttributes() {
         return Mob.createMobAttributes()
                 .add(Attributes.MAX_HEALTH, 20.0D)
@@ -185,6 +206,7 @@ public class NpcDummyEntity extends PathfinderMob {
 
     public void initializeFrom(DummyStoredData data) {
         this.originalData = data;
+        this.syncSkinFile();
         this.roamRadius = MIN_HOME_RADIUS + this.random.nextInt(MAX_HOME_RADIUS - MIN_HOME_RADIUS + 1);
         this.setHomeTo(this.blockPosition(), this.roamRadius);
         Personality[] personalities = Personality.values();
@@ -455,6 +477,7 @@ public class NpcDummyEntity extends PathfinderMob {
     protected void readAdditionalSaveData(ValueInput input) {
         super.readAdditionalSaveData(input);
         this.originalData = input.read("OriginalData", DummyStoredData.CODEC).orElse(NO_DATA);
+        this.syncSkinFile();
         this.personality = Personality.byName(input.getStringOr("Personality", ""));
         this.roamRadius = input.getIntOr("RoamRadius", Math.max(this.getHomeRadius(), MIN_HOME_RADIUS));
         this.punishTicks = input.getIntOr("PunishTicks", 0);

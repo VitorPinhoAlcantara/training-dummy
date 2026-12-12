@@ -142,5 +142,14 @@
   "trainingdummy.jack.skin.choose": "Escolher arquivo...",
   "trainingdummy.jack.skin.invalid": "Precisa ser PNG 64x64 de até 24 KB",
   "trainingdummy.jack.skin.missing": "Escolha o arquivo da skin",
-  "trainingdummy.jack.confirm": "Confirmar"
+  "trainingdummy.jack.confirm": "Confirmar",
+  "trainingdummy.settings.title": "Configurações do Boneco",
+  "trainingdummy.settings.name": "Nome",
+  "trainingdummy.settings.name.shown": "Nome: Visível",
+  "trainingdummy.settings.name.hidden": "Nome: Oculto",
+  "trainingdummy.settings.reloadSkin": "Recarregar skin do jogador",
+  "trainingdummy.settings.reloadSkin.done": "Recarregando skin...",
+  "trainingdummy.settings.reloadSkin.none": "Nenhuma skin de jogador com esse nome",
+  "trainingdummy.settings.chooseSkin": "Skin de arquivo...",
+  "trainingdummy.settings.removeSkin": "Remover skin"
 }

@@ -47,6 +47,16 @@ public final class ServerPayloadHandler {
         });
     }
 
+    public static void handleSettings(DummySettingsPayload payload, IPayloadContext context) {
+        context.enqueueWork(() -> {
+            if (context.player() instanceof ServerPlayer serverPlayer
+                    && serverPlayer.level().getEntity(payload.dummyEntityId()) instanceof DummyEntity dummy
+                    && dummy.distanceToSqr(serverPlayer) < 64.0D) {
+                dummy.applySettings(serverPlayer, payload.name(), payload.nameVisible(), payload.skinFile());
+            }
+        });
+    }
+
     public static void handleJackConfirm(JackConfirmPayload payload, IPayloadContext context) {
         context.enqueueWork(() -> {
             if (context.player() instanceof ServerPlayer serverPlayer

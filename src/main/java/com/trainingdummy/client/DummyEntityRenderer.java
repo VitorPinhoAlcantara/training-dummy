@@ -2,6 +2,8 @@ package com.trainingdummy.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.trainingdummy.TrainingDummyMod;
+import com.trainingdummy.entity.DummyEntity;
+import com.trainingdummy.entity.NpcDummyEntity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelLayers;
@@ -57,6 +59,16 @@ public class DummyEntityRenderer extends LivingEntityRenderer<LivingEntity, Dumm
         super.extractRenderState(entity, state, partialTicks);
         HumanoidMobRenderer.extractHumanoidRenderState(entity, state, partialTicks, this.itemModelResolver);
 
+        byte[] skinFile = entity instanceof DummyEntity dummy ? dummy.getSkinFile()
+                : entity instanceof NpcDummyEntity npc ? npc.getSkinFile() : new byte[0];
+        if (skinFile.length > 0) {
+            Optional<JackSkinTextures.Skin> file = JackSkinTextures.get(skinFile);
+            if (file.isPresent()) {
+                state.skinTexture = file.get().texture();
+                state.skinModel = file.get().slim() ? PlayerModelType.SLIM : PlayerModelType.WIDE;
+                return;
+            }
+        }
         String name = entity.getCustomName() != null ? entity.getCustomName().getString() : "";
         if (IMMORTAL_NICK.equalsIgnoreCase(name)) {
             state.skinTexture = IMMORTAL_SKIN;
@@ -69,12 +81,12 @@ public class DummyEntityRenderer extends LivingEntityRenderer<LivingEntity, Dumm
             return;
         }
         if (!name.isBlank()) {
-            Optional<PlayerSkinRenderCache.RenderInfo> info =
-                    this.skinRenderCache.lookup(ResolvableProfile.createUnresolved(name)).getNow(Optional.empty());
-            if (info.isPresent() && !info.get().playerSkin().body().texturePath().getPath().startsWith("textures/entity/player/")) {
-                PlayerSkin skin = info.get().playerSkin();
-                state.skinTexture = skin.body().texturePath();
-                state.skinModel = skin.model();
+            Optional<PlayerSkin> skin = DummySkinReload.get(name).or(() -> this.skinRenderCache
+                    .lookup(ResolvableProfile.createUnresolved(name)).getNow(Optional.empty())
+                    .map(PlayerSkinRenderCache.RenderInfo::playerSkin));
+            if (skin.isPresent() && !skin.get().body().texturePath().getPath().startsWith("textures/entity/player/")) {
+                state.skinTexture = skin.get().body().texturePath();
+                state.skinModel = skin.get().model();
                 return;
             }
         }
@@ -86,6 +98,11 @@ public class DummyEntityRenderer extends LivingEntityRenderer<LivingEntity, Dumm
     public void submit(DummyRenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, CameraRenderState camera) {
         this.model = state.skinModel == PlayerModelType.SLIM ? this.slimModel : this.wideModel;
         super.submit(state, poseStack, submitNodeCollector, camera);
+    }
+
+    @Override
+    protected boolean shouldShowName(LivingEntity entity, double distanceToCameraSq) {
+        return entity.isCustomNameVisible() && super.shouldShowName(entity, distanceToCameraSq);
     }
 
     @Override

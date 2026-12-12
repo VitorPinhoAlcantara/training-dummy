@@ -2,6 +2,11 @@
 
 All notable changes to this mod are documented here.
 
+## [1.12] - 2026-12-12
+
+### Added
+- Dummy settings: a new gear button in the dummy menu, next to the health "Set" button, opens a settings screen where you can rename the dummy, hide its name, reload its player skin from Mojang, or give it a skin from a local PNG file (64x64).
+
 ## [1.11] - 2026-12-08
 
 ### Added

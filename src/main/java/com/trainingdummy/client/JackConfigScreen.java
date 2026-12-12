@@ -4,7 +4,6 @@ import com.trainingdummy.entity.JackConfig;
 import com.trainingdummy.network.JackConfirmPayload;
 import com.trainingdummy.network.OpenJackConfigPayload;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
@@ -14,13 +13,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
-import org.lwjgl.PointerBuffer;
-import org.lwjgl.system.MemoryStack;
-import org.lwjgl.util.tinyfd.TinyFileDialogs;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -169,37 +162,11 @@ public class JackConfigScreen extends Screen {
     }
 
     private void chooseFile() {
-        Thread thread = new Thread(() -> {
-            String path;
-            try (MemoryStack stack = MemoryStack.stackPush()) {
-                PointerBuffer filters = stack.mallocPointer(1);
-                filters.put(stack.UTF8("*.png"));
-                filters.flip();
-                path = TinyFileDialogs.tinyfd_openFileDialog(
-                        Component.translatable("trainingdummy.jack.skin.choose").getString(), null, filters, "PNG", false);
-            }
-            Minecraft.getInstance().execute(() -> this.onFileChosen(path));
-        }, "Training Dummy skin picker");
-        thread.setDaemon(true);
-        thread.start();
-    }
-
-    private void onFileChosen(String path) {
-        if (path == null) {
-            return;
-        }
-        Path file = Path.of(path);
-        try {
-            byte[] bytes = Files.size(file) <= JackConfig.MAX_SKIN_BYTES ? Files.readAllBytes(file) : null;
-            if (JackConfig.isValidSkinPng(bytes)) {
-                this.skinFile = bytes;
-                this.status = Component.literal(file.getFileName().toString()).withStyle(ChatFormatting.GREEN);
-                return;
-            }
-        } catch (IOException ignored) {
-        }
-        this.skinFile = new byte[0];
-        this.status = Component.translatable("trainingdummy.jack.skin.invalid").withStyle(ChatFormatting.RED);
+        SkinFilePicker.open(picked -> {
+            this.skinFile = picked.map(SkinFilePicker.Picked::png).orElse(new byte[0]);
+            this.status = picked.<Component>map(p -> Component.literal(p.fileName()).withStyle(ChatFormatting.GREEN))
+                    .orElse(Component.translatable("trainingdummy.jack.skin.invalid").withStyle(ChatFormatting.RED));
+        });
     }
 
     private void confirm() {

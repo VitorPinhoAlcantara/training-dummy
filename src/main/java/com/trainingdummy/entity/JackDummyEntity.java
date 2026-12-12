@@ -304,16 +304,7 @@ public class JackDummyEntity extends PathfinderMob implements IEntityWithComplex
         String names = input.getStringOr("FilterNames", "");
         this.filterNames = names.isEmpty() ? Set.of() : new HashSet<>(Arrays.asList(names.split(",")));
         this.skinNick = input.getStringOr("SkinNick", "");
-        this.skinFile = decodeSkin(input.getStringOr("SkinFile", ""));
-    }
-
-    private static byte[] decodeSkin(String encoded) {
-        try {
-            byte[] bytes = Base64.getDecoder().decode(encoded);
-            return JackConfig.isValidSkinPng(bytes) ? bytes : new byte[0];
-        } catch (IllegalArgumentException e) {
-            return new byte[0];
-        }
+        this.skinFile = JackConfig.decodeSkin(input.getStringOr("SkinFile", ""));
     }
 
     private void spawnLoadedDummySpawner(ServerLevel level) {

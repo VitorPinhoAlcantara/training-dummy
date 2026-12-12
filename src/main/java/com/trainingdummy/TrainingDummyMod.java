@@ -53,6 +53,7 @@ public class TrainingDummyMod {
         ModCreativeTabs.CREATIVE_MODE_TABS.register(modEventBus);
         ModDataComponents.DATA_COMPONENTS.register(modEventBus);
         ModSounds.SOUND_EVENTS.register(modEventBus);
+        com.trainingdummy.registry.ModEntityDataSerializers.SERIALIZERS.register(modEventBus);
 
         modEventBus.addListener(this::registerAttributes);
         modEventBus.addListener(this::registerPayloads);
@@ -84,7 +85,7 @@ public class TrainingDummyMod {
 
     private void registerPayloads(RegisterPayloadHandlersEvent event) {
 
-        PayloadRegistrar registrar = event.registrar("6").optional();
+        PayloadRegistrar registrar = event.registrar("7").optional();
         registrar.playToClient(DummyDamagePayload.TYPE, DummyDamagePayload.STREAM_CODEC,
                 (payload, context) -> {
                     if (FMLEnvironment.getDist().isClient()) {
@@ -99,6 +100,9 @@ public class TrainingDummyMod {
                 ServerPayloadHandler::handleSetDisplayMetric);
         registrar.playToServer(DummyClearEffectsPayload.TYPE, DummyClearEffectsPayload.STREAM_CODEC,
                 ServerPayloadHandler::handleClearEffects);
+        registrar.playToServer(com.trainingdummy.network.DummySettingsPayload.TYPE,
+                com.trainingdummy.network.DummySettingsPayload.STREAM_CODEC,
+                ServerPayloadHandler::handleSettings);
         registrar.playToServer(com.trainingdummy.network.JackConfirmPayload.TYPE,
                 com.trainingdummy.network.JackConfirmPayload.STREAM_CODEC,
                 ServerPayloadHandler::handleJackConfirm);

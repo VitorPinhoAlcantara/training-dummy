@@ -8,3 +8,4 @@ position: 1
 - **Right-click with a Stick** to open its inventory.
 - **Hit it with a Stick** to remove it.
 - **Rename it** (in an anvil or with a Name Tag) to give it a real Minecraft player's skin.
+- **Click the gear** next to the health field in its inventory to rename it, hide its name, reload the player's skin or use a skin from a PNG file (64x64, up to 24 KB).
