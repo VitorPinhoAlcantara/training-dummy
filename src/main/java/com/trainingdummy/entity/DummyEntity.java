@@ -426,7 +426,8 @@ public class DummyEntity extends LivingEntity {
             java.util.Map.entry("Matuzzo", ModSounds.MATUZZO_HURT),
             java.util.Map.entry("DonKlaus", ModSounds.DONKLAUS_HURT),
             java.util.Map.entry("Kr4kenGames", ModSounds.KR4KENGAMES_HURT),
-            java.util.Map.entry("igoritoc5", ModSounds.IGORITOC5_HURT)
+            java.util.Map.entry("igoritoc5", ModSounds.IGORITOC5_HURT),
+            java.util.Map.entry("BucketSt", ModSounds.BUCKETST_HURT)
     );
 
     @Override
