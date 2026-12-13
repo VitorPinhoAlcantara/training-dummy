@@ -52,6 +52,7 @@ public class TrainingDummyMod {
         ModCreativeTabs.CREATIVE_MODE_TABS.register(modEventBus);
         ModDataComponents.DATA_COMPONENTS.register(modEventBus);
         ModSounds.SOUND_EVENTS.register(modEventBus);
+        com.trainingdummy.registry.ModEntityDataSerializers.SERIALIZERS.register(modEventBus);
 
         modEventBus.addListener(this::registerAttributes);
         modEventBus.addListener(this::registerPayloads);
@@ -83,7 +84,7 @@ public class TrainingDummyMod {
     }
 
     private void registerPayloads(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar("6").optional();
+        PayloadRegistrar registrar = event.registrar("7").optional();
         registrar.playToServer(DummyCuriosPagePayload.TYPE, DummyCuriosPagePayload.STREAM_CODEC,
                 ServerPayloadHandler::handleCuriosPage);
         registrar.playToServer(DummySetMaxHealthPayload.TYPE, DummySetMaxHealthPayload.STREAM_CODEC,
@@ -96,6 +97,9 @@ public class TrainingDummyMod {
                 TrainingDummyMod::handleDummyDamage);
         registrar.playToClient(OpenScoreboardScreenPayload.TYPE, OpenScoreboardScreenPayload.STREAM_CODEC,
                 TrainingDummyMod::handleOpenScoreboardScreen);
+        registrar.playToServer(com.trainingdummy.network.DummySettingsPayload.TYPE,
+                com.trainingdummy.network.DummySettingsPayload.STREAM_CODEC,
+                ServerPayloadHandler::handleSettings);
         registrar.playToServer(com.trainingdummy.network.JackConfirmPayload.TYPE,
                 com.trainingdummy.network.JackConfirmPayload.STREAM_CODEC,
                 ServerPayloadHandler::handleJackConfirm);

@@ -15,6 +15,9 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.SynchedEntityData;
+import com.trainingdummy.registry.ModEntityDataSerializers;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.core.BlockPos;
@@ -45,6 +48,8 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Base64;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -57,6 +62,9 @@ public class DummyEntity extends LivingEntity {
     private static final int BAIT_SCAN_INTERVAL_TICKS = 20;
 
     public static final Component DEFAULT_NAME = Component.translatable("entity.trainingdummy.dummy");
+
+    private static final EntityDataAccessor<byte[]> DATA_SKIN_FILE =
+            SynchedEntityData.defineId(DummyEntity.class, ModEntityDataSerializers.SKIN_FILE);
 
     private final NonNullList<ItemStack> handItems = NonNullList.withSize(2, ItemStack.EMPTY);
     private final NonNullList<ItemStack> armorItems = NonNullList.withSize(4, ItemStack.EMPTY);
@@ -88,6 +96,23 @@ public class DummyEntity extends LivingEntity {
         this.applyMaxHealth();
     }
 
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(DATA_SKIN_FILE, new byte[0]);
+    }
+
+    public byte[] getSkinFile() {
+        return this.entityData.get(DATA_SKIN_FILE);
+    }
+
+    public void setSkinFile(byte[] png) {
+        byte[] valid = JackConfig.isValidSkinPng(png) ? png : new byte[0];
+        if (!Arrays.equals(valid, this.getSkinFile())) {
+            this.entityData.set(DATA_SKIN_FILE, valid);
+        }
+    }
 
     private void applyMaxHealth() {
         net.minecraft.world.entity.ai.attributes.AttributeInstance maxHealthAttribute = this.getAttribute(Attributes.MAX_HEALTH);
@@ -297,7 +322,7 @@ public class DummyEntity extends LivingEntity {
         }
         List<DummyCurioEntry> curios = CuriosCompat.isLoaded() ? CuriosCompat.captureAll(this) : List.of();
         return new DummyStoredData(this.maxHealthOverride, equipment, curios,
-                this.displayMetric, this.displayMetricCustomized);
+                this.displayMetric, this.displayMetricCustomized, !this.isCustomNameVisible(), this.getSkinFile());
     }
 
     private void spawnLoadedDummySpawner() {
@@ -440,7 +465,10 @@ public class DummyEntity extends LivingEntity {
             java.util.Map.entry("Topiinho", ModSounds.TOPIINHO_HURT),
             java.util.Map.entry("getoxyz", ModSounds.GETOXYZ_HURT),
             java.util.Map.entry("Le_Rai", ModSounds.LE_RAI_HURT),
-            java.util.Map.entry("Matuzzo", ModSounds.MATUZZO_HURT)
+            java.util.Map.entry("Matuzzo", ModSounds.MATUZZO_HURT),
+            java.util.Map.entry("DonKlaus", ModSounds.DONKLAUS_HURT),
+            java.util.Map.entry("Kr4kenGames", ModSounds.KR4KENGAMES_HURT),
+            java.util.Map.entry("igoritoc5", ModSounds.IGORITOC5_HURT)
     );
 
     @Override
@@ -501,13 +529,10 @@ public class DummyEntity extends LivingEntity {
         }
         if (held.is(Items.NAME_TAG) && held.has(DataComponents.CUSTOM_NAME)) {
             if (!this.level().isClientSide) {
-                this.setCustomName(held.get(DataComponents.CUSTOM_NAME));
+                this.rename(held.get(DataComponents.CUSTOM_NAME), player);
                 this.setCustomNameVisible(true);
                 if (!player.getAbilities().instabuild) {
                     held.shrink(1);
-                }
-                if (this.hasHerobrineNickname() && player instanceof ServerPlayer serverPlayer) {
-                    com.trainingdummy.event.HerobrinePrank.trigger(this, serverPlayer);
                 }
             }
             return InteractionResult.SUCCESS;
@@ -515,6 +540,27 @@ public class DummyEntity extends LivingEntity {
         return super.interact(player, hand);
     }
 
+
+    private void rename(Component name, Player player) {
+        this.setCustomName(name);
+        if (this.hasHerobrineNickname() && player instanceof ServerPlayer serverPlayer) {
+            com.trainingdummy.event.HerobrinePrank.trigger(this, serverPlayer);
+        }
+    }
+
+    public void applySettings(ServerPlayer player, String name, boolean nameVisible, byte[] skinFile) {
+        if (this instanceof ScoreboardDummyEntity) {
+            return;
+        }
+        String stripped = name.strip();
+        String current = this.getCustomName() == null || this.getCustomName().equals(DEFAULT_NAME)
+                ? "" : this.getCustomName().getString();
+        if (!stripped.equals(current)) {
+            this.rename(stripped.isEmpty() ? DEFAULT_NAME : Component.literal(stripped), player);
+        }
+        this.setCustomNameVisible(nameVisible);
+        this.setSkinFile(skinFile);
+    }
 
     public String getSkinName() {
         return this.getCustomName() != null ? this.getCustomName().getString() : "";
@@ -671,6 +717,9 @@ public class DummyEntity extends LivingEntity {
         if (this.lastDamageTaken >= 0.0F) {
             tag.putFloat("LastDamageTaken", this.lastDamageTaken);
         }
+        if (this.getSkinFile().length > 0) {
+            tag.putString("SkinFile", Base64.getEncoder().encodeToString(this.getSkinFile()));
+        }
     }
 
     @Override
@@ -690,6 +739,7 @@ public class DummyEntity extends LivingEntity {
                 ? parseDisplayMetric(tag.getString("DisplayMetric"))
                 : DummyDisplayMetric.PER_HIT;
         this.lastDamageTaken = tag.contains("LastDamageTaken") ? tag.getFloat("LastDamageTaken") : -1.0F;
+        this.setSkinFile(JackConfig.decodeSkin(tag.getString("SkinFile")));
     }
 
     private static DummyDisplayMetric parseDisplayMetric(String name) {
@@ -754,6 +804,6 @@ public class DummyEntity extends LivingEntity {
 
     @Override
     public boolean shouldShowName() {
-        return true;
+        return this.isCustomNameVisible();
     }
 }

@@ -14,7 +14,8 @@ A few dummy nicknames (and a few item tricks) do something special.
 | mamao170 | MeioElfo |
 | BrunimNeets | ForeverPlayerG |
 | Le_Rai | getoxyz |
-| Matuzzo | |
+| Matuzzo | DonKlaus |
+| Kr4kenGames | igoritoc5 |
 
 ## Item tricks
 
