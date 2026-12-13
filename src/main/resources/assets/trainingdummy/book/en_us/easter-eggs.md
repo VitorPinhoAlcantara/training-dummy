@@ -16,6 +16,7 @@ A few dummy nicknames (and a few item tricks) do something special.
 | Le_Rai | getoxyz |
 | Matuzzo | DonKlaus |
 | Kr4kenGames | igoritoc5 |
+| BucketSt | |
 
 ## Item tricks
 
