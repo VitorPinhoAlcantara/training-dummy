@@ -76,13 +76,15 @@
     "sounds": [
       { "name": "trainingdummy:le_rai_hurt_aiaiaiaiai", "weight": 1 },
       { "name": "trainingdummy:le_rai_hurt_hanaoveipara", "weight": 1 },
-      { "name": "trainingdummy:le_rai_hurt_olhaocara", "weight": 1 }
+      { "name": "trainingdummy:le_rai_hurt_olhaocara", "weight": 1 },
+      { "name": "trainingdummy:le_rai_hurt_batendocomopau", "weight": 1 }
     ]
   },
   "entity.dummy.matuzzo_hurt": {
     "sounds": [
       { "name": "trainingdummy:matuzzo_hurt_1", "weight": 1 },
-      { "name": "trainingdummy:matuzzo_hurt_2", "weight": 1 }
+      { "name": "trainingdummy:matuzzo_hurt_2", "weight": 1 },
+      { "name": "trainingdummy:matuzzo_hurt_3", "weight": 1 }
     ]
   },
   "entity.dummy.donklaus_hurt": {
@@ -92,10 +94,11 @@
   },
   "entity.dummy.kr4kengames_hurt": {
     "sounds": [
-      { "name": "trainingdummy:kr4kengames_hurt_eita", "weight": 45 },
-      { "name": "trainingdummy:kr4kengames_hurt_oia", "weight": 45 },
-      { "name": "trainingdummy:kr4kengames_hurt_pq", "weight": 45 },
-      { "name": "trainingdummy:kr4kengames_hurt_matuzzo", "weight": 45 },
+      { "name": "trainingdummy:kr4kengames_hurt_eita", "weight": 36 },
+      { "name": "trainingdummy:kr4kengames_hurt_oia", "weight": 36 },
+      { "name": "trainingdummy:kr4kengames_hurt_pq", "weight": 36 },
+      { "name": "trainingdummy:kr4kengames_hurt_matuzzo", "weight": 36 },
+      { "name": "trainingdummy:kr4kengames_hurt_vampiro", "weight": 36 },
       { "name": "trainingdummy:kr4kengames_hurt_batata", "weight": 20 }
     ]
   },
@@ -110,6 +113,17 @@
   "entity.dummy.bucketst_hurt": {
     "sounds": [
       "trainingdummy:bucketst_hurt"
+    ]
+  },
+  "entity.dummy.senhorurso_hurt": {
+    "sounds": [
+      "trainingdummy:senhorurso_hurt_eita",
+      "trainingdummy:senhorurso_hurt_2"
+    ]
+  },
+  "entity.dummy.sbrutamonstes_hurt": {
+    "sounds": [
+      "trainingdummy:sbrutamonstes_hurt"
     ]
   }
 }

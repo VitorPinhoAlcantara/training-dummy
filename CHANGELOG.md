@@ -2,6 +2,22 @@
 
 All notable changes to this mod are documented here.
 
+## [1.13] - 2026-12-22
+
+### New textures
+The Dummy, Scoreboard Dummy, Lure Bait and Guidebook items have a brand new look.
+
+### Added
+- Operator commands for the Scoreboard Dummy:
+  - `/trainingdummy scoreboard global reload` fetches the global leaderboard again right away.
+  - `/trainingdummy scoreboard local reset` permanently clears the world's local leaderboard.
+  - `/trainingdummy scoreboard local remove <player>` removes one player from the local leaderboard.
+- The guidebook is now available in Brazilian Portuguese.
+
+### Changed
+- Dummies now snap to the nearest of 8 directions when placed. Sneak while placing to face exactly where you want.
+- Shorter, easier to read guidebook texts.
+
 ## [1.12] - 2026-12-13
 
 ### Added

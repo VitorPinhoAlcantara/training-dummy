@@ -2,6 +2,7 @@ package com.trainingdummy.client.book;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.ConfirmLinkScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
@@ -157,6 +158,8 @@ public class GuideBookScreen extends Screen {
     private void run(String action) {
         if (action.startsWith("goto:")) {
             this.open(action.substring(5));
+        } else if (action.startsWith("url:")) {
+            ConfirmLinkScreen.confirmLinkNow(this, action.substring(4));
         } else if (action.startsWith("reveal:")) {
             REVEALED.add(action.substring(7));
             this.rebuild();
