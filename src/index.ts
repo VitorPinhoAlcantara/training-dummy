@@ -57,33 +57,15 @@ export default {
     },
 } satisfies ExportedHandler<Env>;
 
-interface ModpackRow {
-    api_key: string | null;
-}
-
-async function getModpack(env: Env, modpackId: string): Promise<ModpackRow | null> {
-    return env.DB.prepare("SELECT api_key FROM modpacks WHERE id = ?1").bind(modpackId).first<ModpackRow>();
-}
-
 async function handleGetLeaderboard(env: Env, modpackId: string): Promise<Response> {
     if (!modpackId) {
         return json({ error: "missing modpack id" }, 400);
-    }
-    if (!(await getModpack(env, modpackId))) {
-        return json([]);
     }
     return json(await getTop10(env, modpackId));
 }
 
 const NIL_UUID = "00000000-0000-0000-0000-000000000000";
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-async function queryTop10(env: Env, modpackId: string): Promise<LeaderboardRow[]> {
-    const { results } = await env.DB.prepare(
-        "SELECT player_name, player_uuid, damage FROM leaderboard WHERE modpack_id = ?1 ORDER BY damage DESC, created_at ASC LIMIT 10"
-    ).bind(modpackId).all<LeaderboardRow>();
-    return results ?? [];
-}
 
 function publicRows(rows: LeaderboardRow[]): LeaderboardRow[] {
     return rows.map((row) => ({
@@ -93,7 +75,10 @@ function publicRows(rows: LeaderboardRow[]): LeaderboardRow[] {
 }
 
 async function getTop10(env: Env, modpackId: string): Promise<LeaderboardRow[]> {
-    return publicRows(await queryTop10(env, modpackId));
+    const { results } = await env.DB.prepare(
+        "SELECT player_name, player_uuid, damage FROM leaderboard WHERE modpack_id = ?1 ORDER BY damage DESC, created_at ASC LIMIT 10"
+    ).bind(modpackId).all<LeaderboardRow>();
+    return publicRows(results);
 }
 
 function rankIn(rows: LeaderboardRow[], playerKey: string): number {
@@ -166,52 +151,43 @@ async function handleSubmit(request: Request, env: Env): Promise<Response> {
         return json({ accepted: false, rank: -1, reason: "attribute tampering detected" });
     }
 
-    const modpack = await getModpack(env, modpackId);
-    if (!modpack) {
-        return json({ accepted: false, rank: -1, reason: "unknown modpack" });
-    }
-    if (modpack.api_key && request.headers.get("X-Api-Key") !== modpack.api_key) {
+    const apiKey = request.headers.get("X-Api-Key") ?? "";
+
+    const [upsert, , top] = await env.DB.batch<LeaderboardRow>([
+        env.DB.prepare(
+            `INSERT INTO leaderboard (modpack_id, player_uuid, player_name, damage, snapshot_json, created_at)
+             SELECT id, ?2, ?3, ?4, ?5, ?6 FROM modpacks WHERE id = ?1 AND COALESCE(api_key, '') IN ('', ?7)
+             ON CONFLICT(modpack_id, player_uuid) DO UPDATE SET
+                 player_name = excluded.player_name,
+                 damage = excluded.damage,
+                 snapshot_json = excluded.snapshot_json,
+                 created_at = excluded.created_at
+             WHERE excluded.damage > leaderboard.damage`
+        ).bind(modpackId, playerKey, playerName, damage, JSON.stringify(snapshot), Date.now(), apiKey),
+        env.DB.prepare(
+            `DELETE FROM leaderboard WHERE modpack_id = ?1 AND player_uuid NOT IN (
+                 SELECT player_uuid FROM leaderboard WHERE modpack_id = ?1 ORDER BY damage DESC, created_at ASC LIMIT 10
+             )`
+        ).bind(modpackId),
+        env.DB.prepare(
+            `SELECT l.player_name, l.player_uuid, l.damage FROM leaderboard l JOIN modpacks m ON m.id = l.modpack_id
+             WHERE l.modpack_id = ?1 AND COALESCE(m.api_key, '') IN ('', ?2)
+             ORDER BY l.damage DESC, l.created_at ASC LIMIT 10`
+        ).bind(modpackId, apiKey),
+    ]);
+
+    const rows = top.results;
+    if (rows.length === 0) {
         return json({ error: "unauthorized" }, 401);
     }
 
-    const rejected = async (reason: string): Promise<Response> => {
-        const rows = await queryTop10(env, modpackId);
-        return json({ accepted: false, rank: rankIn(rows, playerKey), reason, leaderboard: publicRows(rows) });
-    };
-
-    const existing = await env.DB.prepare(
-        "SELECT damage FROM leaderboard WHERE modpack_id = ?1 AND player_uuid = ?2"
-    ).bind(modpackId, playerKey).first<{ damage: number }>();
-
-    if (existing && existing.damage >= damage) {
-        return rejected("not an improvement over your own record");
+    const rank = rankIn(rows, playerKey);
+    const leaderboard = publicRows(rows);
+    if (upsert.meta.changes === 0) {
+        return json({ accepted: false, rank, reason: "not an improvement over your own record", leaderboard });
     }
-
-    const { results: rivals } = await env.DB.prepare(
-        "SELECT damage FROM leaderboard WHERE modpack_id = ?1 AND player_uuid != ?2 ORDER BY damage DESC, created_at ASC LIMIT 10"
-    ).bind(modpackId, playerKey).all<{ damage: number }>();
-
-    const qualifies = rivals.length < 10 || damage > rivals[rivals.length - 1].damage;
-    if (!qualifies) {
-        return rejected("did not make the top 10");
+    if (rank < 0) {
+        return json({ accepted: false, rank, reason: "did not make the top 10", leaderboard });
     }
-
-    await env.DB.prepare(
-        `INSERT INTO leaderboard (modpack_id, player_uuid, player_name, damage, snapshot_json, created_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6)
-         ON CONFLICT(modpack_id, player_uuid) DO UPDATE SET
-             player_name = excluded.player_name,
-             damage = excluded.damage,
-             snapshot_json = excluded.snapshot_json,
-             created_at = excluded.created_at`
-    ).bind(modpackId, playerKey, playerName, damage, JSON.stringify(snapshot), Date.now()).run();
-
-    await env.DB.prepare(
-        `DELETE FROM leaderboard WHERE modpack_id = ?1 AND player_uuid NOT IN (
-             SELECT player_uuid FROM leaderboard WHERE modpack_id = ?1 ORDER BY damage DESC, created_at ASC LIMIT 10
-         )`
-    ).bind(modpackId).run();
-
-    const rows = await queryTop10(env, modpackId);
-    return json({ accepted: true, rank: rankIn(rows, playerKey), leaderboard: publicRows(rows) });
+    return json({ accepted: true, rank, leaderboard });
 }

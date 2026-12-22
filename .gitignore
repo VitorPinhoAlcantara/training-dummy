@@ -1,3 +1,13 @@
-node_modules/
-.wrangler/
-.dev.vars
+/*
+
+!/.gitignore
+!/package-lock.json
+!/package.json
+!/schema.sql
+!/tsconfig.json
+!/wrangler.jsonc
+
+!/src/
+/src/**
+!/src/**/
+!/src/**/*.ts
