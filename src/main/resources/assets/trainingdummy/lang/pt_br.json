@@ -111,6 +111,12 @@
   "gui.trainingdummy.empty": "Nenhum recorde ainda - seja o primeiro!",
   "gui.trainingdummy.entry": "%s. %s - %s de dano",
 
+  "trainingdummy.command.scoreboard.global.reload": "Ranking global recarregado do servidor do ranking (%s registros).",
+  "trainingdummy.command.scoreboard.global.disabled": "O ranking global está desativado na configuração deste servidor.",
+  "trainingdummy.command.scoreboard.global.failed": "Não foi possível acessar o servidor do ranking. A lista atual foi mantida.",
+  "trainingdummy.command.scoreboard.local.reset": "Ranking local resetado (%s registros removidos).",
+  "trainingdummy.command.scoreboard.local.remove": "%s foi removido do ranking local.",
+  "trainingdummy.command.scoreboard.local.not_found": "%s não está no ranking local.",
   "trainingdummy.record.local": "Novo recorde local: %2$s de dano! Você está em #%1$s no ranking deste servidor.",
   "trainingdummy.record.confirmed": "Recorde global confirmado: %2$s de dano! Você está em #%1$s no ranking global.",
   "trainingdummy.record.rejected": "Seu recorde de %s de dano não entrou no ranking global.",

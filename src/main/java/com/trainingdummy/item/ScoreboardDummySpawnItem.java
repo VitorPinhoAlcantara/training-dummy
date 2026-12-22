@@ -61,7 +61,7 @@ public class ScoreboardDummySpawnItem extends Item {
         double x = placePos.getX() + 0.5D;
         double y = placePos.getY();
         double z = placePos.getZ() + 0.5D;
-        float facingYaw = context.getRotation() + 180.0F;
+        float facingYaw = DummySpawnItem.facingYaw(context);
         dummy.moveTo(x, y, z, facingYaw, 0.0F);
         dummy.setYHeadRot(facingYaw);
         dummy.setYBodyRot(facingYaw);

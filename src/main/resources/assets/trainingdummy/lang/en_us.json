@@ -111,6 +111,12 @@
   "gui.trainingdummy.empty": "No records yet - be the first!",
   "gui.trainingdummy.entry": "%s. %s - %s damage",
 
+  "trainingdummy.command.scoreboard.global.reload": "Global leaderboard reloaded from the leaderboard server (%s records).",
+  "trainingdummy.command.scoreboard.global.disabled": "The global leaderboard is disabled in this server's config.",
+  "trainingdummy.command.scoreboard.global.failed": "Couldn't reach the leaderboard server. The current list was kept.",
+  "trainingdummy.command.scoreboard.local.reset": "Local leaderboard reset (%s records removed).",
+  "trainingdummy.command.scoreboard.local.remove": "%s was removed from the local leaderboard.",
+  "trainingdummy.command.scoreboard.local.not_found": "%s is not on the local leaderboard.",
   "trainingdummy.record.local": "New local record: %2$s damage! You're now #%1$s on this server's leaderboard.",
   "trainingdummy.record.confirmed": "Global record confirmed: %2$s damage! You're #%1$s on the global leaderboard.",
   "trainingdummy.record.rejected": "Your %s damage record didn't make the global leaderboard.",

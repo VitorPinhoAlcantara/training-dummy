@@ -3,11 +3,10 @@ parent: easter-eggs
 ---
 # Immortal
 
-Rename a dummy "Immortal" and place it down. The name might be a little misleading.
+Not as immortal as it sounds.
 
 <PageBreak />
 
 ## What happens
 
-- The dummy dies the moment it is placed.
-- Its death counts ten times over, which sculk notices.
+It dies as soon as it is placed. Sculk loves it.

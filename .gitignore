@@ -1,43 +1,39 @@
-### Gradle ###
-.gradle
-build/
-!gradle/wrapper/gradle-wrapper.jar
-!**/src/**/build/
+/*
 
-### IntelliJ IDEA ###
-.idea/
-*.iws
-*.iml
-*.ipr
-out/
-!**/src/**/out/
+!/.gitattributes
+!/.gitignore
+!/CHANGELOG.md
+!/LICENSE
+!/Readme.md
+!/build.gradle
+!/gradle.properties
+!/gradlew
+!/gradlew.bat
+!/secrets.properties.example
+!/settings.gradle
 
-.run/
+!/docs/
+/docs/*
+!/docs/*.png
+!/docs/*.jpg
+!/gradle/
+/gradle/*
+!/gradle/wrapper/
+/gradle/wrapper/*
+!/gradle/wrapper/gradle-wrapper.jar
+!/gradle/wrapper/gradle-wrapper.properties
 
-### Eclipse ###
-.apt_generated
-.classpath
-.eclipse/
-.factorypath
-.project
-.settings
-.springBeans
-.sts4-cache
-bin/
-!**/src/**/bin/
-
-### VS Code ###
-.vscode/
-
-### Mac OS ###
-.DS_Store
-
-### Minecraft Modding ###
-run/
-!**/src/**/run/
-**/src/generated/**/.cache/
-repo/
-!**/src/**/repo/
-
-### Secrets ###
-secrets.properties
+!/src/
+/src/*
+!/src/main/
+/src/main/**
+!/src/main/**/
+!/src/main/java/**/*.java
+!/src/main/templates-secrets/**/*.java
+!/src/main/templates/META-INF/neoforge.mods.toml
+!/src/main/resources/META-INF/accesstransformer.cfg
+!/src/main/resources/assets/**/*.json
+!/src/main/resources/assets/**/*.md
+!/src/main/resources/assets/**/*.ogg
+!/src/main/resources/assets/**/*.png
+!/src/main/resources/data/**/*.json

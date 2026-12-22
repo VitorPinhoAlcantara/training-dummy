@@ -12,6 +12,12 @@ version="${mod_version}"
 
 displayName="${mod_name}"
 
+authors="${mod_authors}"
+
+displayURL="https://www.curseforge.com/minecraft/mc-mods/training-dummy"
+
+logoFile="assets/trainingdummy/logo.png"
+
 description='''
 Adds a training dummy: an invulnerable player-shaped target you can gear up
 (armor, shield, Curios accessories) that reports the damage dealt to it.

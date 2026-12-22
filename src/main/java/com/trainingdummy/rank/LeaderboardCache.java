@@ -127,6 +127,38 @@ public final class LeaderboardCache {
         }));
     }
 
+    public static void reloadGlobal(MinecraftServer server, Consumer<Boolean> onDone) {
+        LeaderboardService svc = service;
+        svc.fetchTop10(CommonConfig.effectiveModpackId()).whenComplete((result, error) -> server.execute(() -> {
+            boolean ok = svc == service && error == null && result != null && result.isPresent();
+            if (ok) {
+                globalEntries = result.get();
+                globalLoaded = true;
+                synchronized (REFRESH_LOCK) {
+                    nextFetchAllowedMillis = System.currentTimeMillis() + CommonConfig.LEADERBOARD_REFRESH_SECONDS.get() * 1000L;
+                }
+            }
+            onDone.accept(ok);
+        }));
+    }
+
+    public static synchronized boolean removeLocal(String playerName) {
+        List<LeaderboardEntry> updated = new ArrayList<>(localEntries);
+        if (!updated.removeIf(entry -> entry.playerName().equalsIgnoreCase(playerName))) {
+            return false;
+        }
+        localEntries = List.copyOf(updated);
+        LeaderboardPersistence.save();
+        return true;
+    }
+
+    public static synchronized int clearLocal() {
+        int count = localEntries.size();
+        localEntries = List.of();
+        LeaderboardPersistence.save();
+        return count;
+    }
+
     public static boolean qualifiesLocal(String playerName, double damage) {
         return qualifies(localEntries, playerName, damage);
     }

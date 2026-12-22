@@ -262,6 +262,14 @@ public final class BookLayout {
         return spans.stream().map(span -> new BookMarkdown.Span(span.text(), true, span.link())).toList();
     }
 
+    private String linkAction(String folder, String href) {
+        if (href.startsWith("https://")) {
+            return "url:" + href;
+        }
+        String id = BookMarkdown.resolve(folder, href);
+        return this.documents.contains(id) ? "goto:" + id : null;
+    }
+
     private void text(List<BookMarkdown.Span> spans, int indent, int color, String folder) {
         this.text(spans, indent, this.width, color, folder);
     }
@@ -270,10 +278,7 @@ public final class BookLayout {
         List<Word> words = new ArrayList<>();
         boolean spaceBefore = true;
         for (BookMarkdown.Span span : spans) {
-            String link = span.link() != null ? BookMarkdown.resolve(folder, span.link()) : null;
-            if (link != null && !this.documents.contains(link)) {
-                link = null;
-            }
+            String link = span.link() != null ? this.linkAction(folder, span.link()) : null;
             Style style = link != null
                     ? Style.EMPTY.withColor(LINK).withUnderlined(true).withBold(span.bold())
                     : Style.EMPTY.withColor(color).withBold(span.bold());
@@ -308,7 +313,7 @@ public final class BookLayout {
             x += before;
             this.page.add(new Text(x, this.y, word.text()));
             if (word.link() != null) {
-                this.page.add(new Hotspot(x - 1, this.y - 1, wordWidth + 2, LINE, "goto:" + word.link()));
+                this.page.add(new Hotspot(x - 1, this.y - 1, wordWidth + 2, LINE, word.link()));
             }
             x += wordWidth;
         }

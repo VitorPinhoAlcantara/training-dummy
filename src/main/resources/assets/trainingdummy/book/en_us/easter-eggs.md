@@ -3,7 +3,7 @@ position: 5
 ---
 # Easter Eggs
 
-A few dummy nicknames (and a few item tricks) do something special.
+Some names and items do something special.
 
 ## Nicknames
 
@@ -16,8 +16,13 @@ A few dummy nicknames (and a few item tricks) do something special.
 | Le_Rai | getoxyz |
 | Matuzzo | DonKlaus |
 | Kr4kenGames | igoritoc5 |
-| BucketSt | |
+| BucketSt | SenhorUrso |
+| sBrutamonstes | |
 
 ## Item tricks
 
-| [Emerald](easter-eggs/npc.md) | [Jack o'Lantern](easter-eggs/jack.md) | 
+| [Emerald](easter-eggs/npc.md) | [Jack o'Lantern](easter-eggs/jack.md) |
+
+<br />
+
+Enjoying the mod? You can support me on [Ko-fi](https://ko-fi.com/topiinho).
